@@ -1,6 +1,6 @@
 # Tests
 
-Run `npm ci` once on Node.js 24. Run all tests with `npm test`. For one file, use `node --test tests/workload.test.ts` and replace the path as needed. The tests run locally without calling a provider.
+Run `npm ci` once on Node.js 24. Run the unit tests with `npm test`. For one file, use `node --test tests/workload.test.ts` and replace the path as needed. The tests run locally without calling a provider.
 
 ## tests/workload.test.ts
 
@@ -37,3 +37,13 @@ The models in this file have made-up prices so the answers are easy to check by 
 1. Check all six providers, unique billing IDs, token prices and cache prices.
 2. Try all 18 task and quality combinations. Each must return three eligible options and their trade-offs.
 3. Mix all models in one report and vary the cache and batch shares. Check that the chart balances and the final bill stays between zero and the starting cost.
+
+## e2e/calculator.spec.ts
+
+Run `npx playwright install chromium --only-shell` once. Then run `npm run build` and `npm run test:browser`. Playwright starts the production app on port 3030. Each test runs at desktop and phone widths.
+
+1. Clear the example, enter part of a new workload, reload and complete the form. Verify the $30 bill has no sample traffic.
+2. Check both example tasks, monthly savings, annual savings and the return to editing. Scan the form and report with axe and check for horizontal overflow.
+3. Leave a required field empty and check that the report stays closed. Edit the request count, switch provider, reload, add a workload and remove it.
+
+The browser tests catch some accessibility issues. The deployed site also needs a separate mobile Lighthouse check.

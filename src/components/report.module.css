@@ -1,0 +1,406 @@
+.report {
+  --ink: #0a2540;
+  --muted: #4a6277;
+  --green: #007568;
+  --line: #d9e4ea;
+  --inset: clamp(18px, 3vw, 30px);
+  color: var(--ink);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  container: report / inline-size;
+  padding: 36px 0;
+}
+
+.report :is(h1, h2, h3, dl, dd, ol, p) {
+  margin: 0;
+}
+
+.report :is(h1, h2, h3) {
+  font-family: var(--heading), sans-serif;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  font-weight: 760;
+}
+
+.report h1 {
+  font-size: clamp(1.85rem, 4vw, 2.6rem);
+}
+
+.report h2,
+.report h3 {
+  font-size: 1.2rem;
+}
+
+.report p {
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+
+.edit,
+.comparison summary,
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.edit,
+.comparison summary {
+  color: var(--green);
+  cursor: pointer;
+  min-height: 44px;
+  width: fit-content;
+  font: inherit;
+  font-weight: 700;
+}
+
+.edit {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+}
+
+.edit:hover {
+  border-color: var(--green);
+}
+
+.report .totals {
+  margin: 24px 0 18px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 28px 8px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 19px;
+  row-gap: 25px;
+}
+
+.totals div {
+  container-type: inline-size;
+  padding-inline: clamp(12px, 2.2vw, 28px);
+  border-left: 1px solid #304b64;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.totals :where(div:first-child) {
+  border-left: 0;
+}
+
+.totals dt {
+  color: #c6dce8;
+  font-size: 0.88rem;
+}
+
+.totals dd {
+  margin-top: 7px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.totals :where(div:nth-last-child(-n + 2)) dd {
+  color: #8debd6;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 18px;
+}
+
+.chart,
+.offer,
+.workload {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: var(--inset);
+}
+
+.chart {
+  container: chart / inline-size;
+}
+
+.chart dl {
+  margin-top: 21px;
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  gap: 16px;
+}
+
+.chart dl > :where(div),
+.chart dd {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.chart dd {
+  grid-column: 2 / -1;
+  font-weight: 700;
+  text-align: right;
+}
+
+.track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: #eaf0f3;
+}
+
+.track span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--bar-color, #008573);
+}
+
+.track i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--muted);
+}
+
+.chart [data-negative="true"] {
+  --bar-color: #c75521;
+  color: #a04015;
+}
+
+.workload .advice[data-gap="true"] {
+  color: #a04015;
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 0.89rem;
+}
+
+.offer[data-highlight="true"] {
+  background: #ddf7ee;
+  border-color: #b5e7d8;
+}
+
+.offer strong {
+  color: #006758;
+  font-size: 1.6rem;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  margin-top: 5px;
+}
+
+.offer small {
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.report .sectionTitle {
+  margin: 36px 0 16px;
+  font-size: 1.45rem;
+}
+
+.sectionTitle svg,
+.saved {
+  color: var(--green);
+}
+
+.workload {
+  margin-top: 16px;
+  padding-bottom: 12px;
+}
+
+.workload p,
+.comparison li,
+.notes p,
+.chart p {
+  font-size: 0.89rem;
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  background: #f4f8fa;
+  border-radius: 11px;
+  padding: 16px 20px;
+}
+
+.workload .plan {
+  margin: 18px 0 14px;
+}
+
+.plan div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.plan div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+
+.plan dt {
+  color: var(--muted);
+  font-size: 0.89rem;
+}
+
+.plan dd {
+  font-size: 1.32rem;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.workload .advice {
+  font-size: 1rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.comparison {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.comparison summary {
+  list-style: none;
+}
+
+.edit:focus-visible,
+.comparison summary:focus-visible {
+  outline: 3px solid #1479a6;
+  outline-offset: 4px;
+}
+
+.comparison summary::-webkit-details-marker {
+  display: none;
+}
+
+.comparison summary:hover {
+  text-decoration: underline;
+}
+
+.comparison[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.comparison p:first-of-type {
+  margin: 0 0 12px;
+}
+
+.comparison ol {
+  list-style: none;
+  padding: 0;
+}
+
+.comparison li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(125px, 0.7fr) minmax(0, 1.8fr);
+  gap: 16px;
+  align-items: center;
+  padding: 13px 0;
+  border-top: 1px solid #e6edef;
+}
+
+.comparison li > span,
+.tier {
+  color: var(--muted);
+}
+
+.tier {
+  display: block;
+  text-transform: capitalize;
+}
+
+.notes {
+  margin-top: 30px;
+  max-width: 82ch;
+}
+
+@container report (max-width: 830px) {
+  .breakdown {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .report .totals {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 22px;
+  }
+  .totals div:nth-child(odd) {
+    border-left: 0;
+  }
+}
+
+@container report (max-width: 640px) {
+  .report .totals[data-long="true"] {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .report .totals[data-long="true"] :where(div) {
+    border: none;
+  }
+  .plan {
+    grid-template-columns: 1fr;
+  }
+  .plan div + div {
+    border-left: none;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .comparison li {
+    grid-template-columns: 1.3fr 1fr;
+    gap: 6px 12px;
+  }
+  .comparison b {
+    text-align: right;
+  }
+  .comparison li > span {
+    grid-column: 1 / -1;
+  }
+}
+
+@container chart (max-width: 420px) {
+  .chart dl {
+    grid-template-columns: 1fr max-content;
+    gap: 9px 12px;
+  }
+  .chart dt,
+  .chart dd {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+  }
+}
+
+@media print {
+  .report .edit {
+    display: none;
+  }
+  .totals,
+  .chart,
+  .offer,
+  .workload {
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+}

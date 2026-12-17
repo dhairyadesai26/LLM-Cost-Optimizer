@@ -12,3 +12,6 @@ coverage/
 tmp/
 .local/
 *.pem
+next-env.d.ts
+playwright-report/
+test-results/

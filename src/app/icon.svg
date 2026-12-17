@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+<title>InferWise</title>
+<rect width="40" height="40" rx="12" fill="#087865"/>
+<path d="M9 12v13a5 5 0 0 0 10 0V14M19 24a5 5 0 0 0 10 0V12" stroke="white" stroke-width="4" stroke-linecap="round"/>
+<circle cx="19" cy="9" r="2.5" fill="#97FFE1"/></svg>
