@@ -29,7 +29,11 @@ const settings = z.strictObject({
 });
 type Settings = z.infer<typeof settings>;
 const million = 1_000_000;
-const cents = (value: number) => Math.round((value + Number.EPSILON) * 100);
+function cents(value: number) {
+  const scaled = value * 100;
+  // A binary float can sit just below an exact half-cent after multiplication.
+  return Math.round(scaled + 4 * Number.EPSILON * Math.abs(scaled));
+}
 const money = (value: number) => cents(value) / 100;
 
 function price(line: WorkloadLine, model: Model, requests: number, options: Settings) {
@@ -138,18 +142,18 @@ function estimateLine(line: WorkloadLine, catalog: readonly Model[], options: Se
 type Savings = ReturnType<typeof estimateLine>["savings"];
 
 // Round successive balances, so the bars always add up to the displayed saving.
-function breakdown(current: number, savings: Savings) {
-  let balance = current;
-  function deduct(credit: number) {
-    const before = cents(balance);
-    balance -= credit;
-    return (before - cents(balance)) / 100;
-  }
+function breakdown(current: number, optimized: number, savings: Savings) {
+  const start = cents(current);
+  const end = cents(optimized);
+  // Work back from the actual bill. Repeating the subtractions can lose a cent.
+  const beforeBatch = cents(optimized + savings.batch);
+  const beforeCache = cents(optimized + savings.batch + savings.caching);
+  const afterSwitch = savings.routing === 0 ? beforeCache : cents(current - savings.switchModel);
   return {
-    switchModel: deduct(savings.switchModel),
-    routing: deduct(savings.routing),
-    caching: deduct(savings.caching),
-    batch: deduct(savings.batch),
+    switchModel: (start - afterSwitch) / 100,
+    routing: (afterSwitch - beforeCache) / 100,
+    caching: (beforeCache - beforeBatch) / 100,
+    batch: (beforeBatch - end) / 100,
   };
 }
 
@@ -175,7 +179,7 @@ export function estimate(
     annualSavings: money(monthlySavings * 12),
     commitment: { cost: (cents(optimized) - extraSavings) / 100, extraSavings: extraSavings / 100 },
     followUp: monthlySavings < 50 ? "price-alert" : monthlySavings > 1000 ? "call" : "save",
-    savings: breakdown(current, {
+    savings: breakdown(current, optimized, {
       switchModel: total((row) => row.savings.switchModel),
       routing: total((row) => row.savings.routing),
       caching: total((row) => row.savings.caching),
@@ -185,7 +189,7 @@ export function estimate(
       ...row,
       current: money(row.current),
       optimized: money(row.optimized),
-      savings: breakdown(row.current, row.savings),
+      savings: breakdown(row.current, row.optimized, row.savings),
     })),
   };
 }

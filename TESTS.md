@@ -30,3 +30,4 @@ The models in this file have made-up prices so the answers are easy to check by 
 14. Include peak and off-peak traffic in one estimate.
 15. Add small charges before rounding to cents.
 16. Reject unknown models and impossible cache hit rates.
+17. Round a final bill of $1.575 to $1.58 and check that the chart and headline agree to the cent.

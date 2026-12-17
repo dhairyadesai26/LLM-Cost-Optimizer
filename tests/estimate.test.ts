@@ -42,6 +42,18 @@ const line: WorkloadLine = {
 const cache = { read: 0.2, write: 2.5, minPrefix: 512 };
 const repeated = { ...line, prefixPercent: 50, batchPercent: 50 };
 
+test("a half-cent batch bill rounds the same way in the chart and headline", () => {
+  const from = { ...current, input: 2, output: 10 };
+  const to: Model = { ...other, input: 0.15, output: 0.6, batch: "separate" };
+  const row = { ...line, inputTokens: 100, requests: 10000, batchPercent: 100 };
+  const report = estimate([row], [from, to]);
+  // $52.00 -> $3.15 -> $1.575, displayed as $1.58.
+  assert.equal(report.optimized, 1.58);
+  assert.equal(report.monthlySavings, 50.42);
+  assert.equal(report.savings.switchModel, 48.85);
+  assert.equal(report.savings.batch, 1.57);
+});
+
 test("shows the split as an alternative even when a full switch wins", () => {
   const report = estimate([line], [current, other]);
   const first = report.lines[0];
