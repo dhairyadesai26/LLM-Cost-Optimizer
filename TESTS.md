@@ -31,3 +31,9 @@ The models in this file have made-up prices so the answers are easy to check by 
 15. Add small charges before rounding to cents.
 16. Reject unknown models and impossible cache hit rates.
 17. Round a final bill of $1.575 to $1.58 and check that the chart and headline agree to the cent.
+
+## tests/catalog.test.ts
+
+1. Check all six providers, unique billing IDs, token prices and cache prices.
+2. Try all 18 task and quality combinations. Each must return three eligible options and their trade-offs.
+3. Mix all models in one report and vary the cache and batch shares. Check that the chart balances and the final bill stays between zero and the starting cost.

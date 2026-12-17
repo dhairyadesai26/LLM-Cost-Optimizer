@@ -1,6 +1,10 @@
-# LLM Cost Optimizer
+# InferWise — Intelligent LLM Cost Optimization & Model Routing Platform
 
-This project helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
+**Smarter Inference. Lower Costs. Better Performance.**
+
+InferWise helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
+
+See the [prices and sources](PRICING_SOURCES.md) and [quality tiers by task](MODEL_TIERS.md).
 
 ## Run the checks
 
