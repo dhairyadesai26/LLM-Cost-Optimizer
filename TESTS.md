@@ -47,3 +47,5 @@ Run `npx playwright install chromium --only-shell` once. Then run `npm run build
 3. Leave a required field empty and check that the report stays closed. Edit the request count, switch provider, reload, add a workload and remove it.
 
 The browser tests catch some accessibility issues. The deployed site also needs a separate mobile Lighthouse check.
+
+CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md). To run the same browser locally, set `CHROME_CHANNEL=chrome` if Chrome is installed. You can then skip the Chromium download.

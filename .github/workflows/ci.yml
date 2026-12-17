@@ -23,5 +23,7 @@ jobs:
       - run: npm run type-check
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium --only-shell
+      - run: google-chrome --version
       - run: npm run test:browser
+        env:
+          CHROME_CHANNEL: chrome
