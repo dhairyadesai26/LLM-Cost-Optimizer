@@ -45,11 +45,21 @@ This approach keeps links working without a report database. It has two limits. 
 - **TypeScript and Zod** let the browser and server share a calculation. TypeScript catches mistakes in the code. Zod checks actual input, including saved drafts and links that someone may have changed.
 - **Vercel, Neon and Resend** are the planned services. Vercel can run the page and server routes together. Postgres can check and reserve a shared budget in one operation. Resend can deliver the link without putting a mail key in the browser.
 
-## Planned text intake and cost limits
+## How the database limits work
+
+The rules in [the Postgres setup](db/001_limits.sql) are tested with PostgreSQL 16. The AI and email routes still need to call them.
+
+The server turns an IP address and the type of request into a code using HMAC and a private key. This lets the database count repeated requests without storing the IP. The same address gets different codes for the AI and lead forms. Each ten-minute window allows five AI requests and three lead requests. The next request clears counters more than 24 hours old.
+
+The AI budget is shared across visitors. It resets at midnight UTC. The server must reserve the highest possible cost of one call before sending it. Postgres counts in millionths of a dollar, so $5 is 5,000,000 units. It locks the day's row and checks the new total before adding the amount. If two visitors both need the last cent, only one gets it. A timeout can still cost money, so the reservation stays in place.
+
+The code returns a refusal if the database is offline, the private key is missing or the amount is invalid. The lead form has a separate limit and uses none of the AI budget. A dedicated OpenAI key and a single budget database are necessary because this counter only covers requests made through the app.
+
+## Planned text intake
 
 The server will send a short workload description to OpenAI and check the returned fields. The visitor will see which values were inferred, edit any mistakes and confirm the rows before the engine prices them. Invalid output, a timeout or a disabled service will leave the manual form available.
 
-The server will limit input length, calls per IP, output tokens and time per request. Before calling OpenAI it will reserve the maximum possible cost in Postgres against a shared $5 daily limit. The check and reservation must happen together so two requests cannot spend the last few cents twice. A missing budget store or a full budget will stop the call. A timeout can still incur a charge, so its reservation will stay in place.
+The server will limit input length, output tokens and time per request. Those limits and the model's rate will determine how much to reserve. If the daily budget runs out, the visitor can enter the workload by hand.
 
 ## At 10,000 reports a day
 

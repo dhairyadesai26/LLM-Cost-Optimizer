@@ -44,6 +44,16 @@ Open [localhost on port 3000](http://localhost:3000). The manual calculator need
 
 Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TESTS.md) for the browser checks. To try the production build, run `npm run build` followed by `npm start`.
 
+### Set up the Postgres limits
+
+The manual form and public links work on their own. The database rules for the AI and email forms can be tested separately while those forms are in development.
+
+1. Use an empty Postgres database for InferWise. Copy [the example settings](.env.example) to `.env.local` if you do not already have that file.
+2. Set `DATABASE_URL` to the [Neon connection string](https://neon.com/docs/connect/connection-pooling). Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
+3. Run `npm run db:setup` once. This creates the counters and the function that checks them. Running it again keeps the current counters.
+
+Keep both values on the server. Use the same key for every server that shares a budget. Keep them out of Git, screenshots and browser code.
+
 ### Deploy to Vercel
 
 1. Import this repository into Vercel. Choose Next.js, Node.js 24 and the `main` branch. Use the repository root and default build command.

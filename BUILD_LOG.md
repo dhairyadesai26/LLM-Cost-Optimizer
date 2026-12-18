@@ -32,7 +32,7 @@ The first two entries were written on December 17 from my recollection of the pl
 
 ## Day 4 — 2026-12-18
 **Hours worked:** Pending confirmation  
-**Shipped today:** Added read-only report links and a preview image with the savings. Tested the links in a fresh browser session. Fixed a blank chart when savings were zero. The report also opens if the browser cannot create a share link.  
+**Shipped today:** Added read-only report links, savings previews and a check for signed-out visitors. Fixed a blank chart at zero savings. Built and tested the Postgres rules for request limits and the daily AI budget.  
 **Learned:** The chart used each line's height to draw its colors. At zero savings the lines were flat, so the colors disappeared. Using the full chart for the colors fixed it. A browser test now checks the pixels in the middle.  
 **Stuck on:** Vercel requires sign-in. The site is still local and Neon is not connected yet.  
 **Tomorrow:** Let people describe their work in plain English, review suggested fields and correct them before calculating costs. Test what happens when the AI is unavailable or reaches its daily budget.
@@ -41,3 +41,9 @@ The first two entries were written on December 17 from my recollection of the pl
 
 - The public link includes usage and settings. It leaves out contact details and free text. Anyone with the link can read the figures. Changing a draft leaves the old link alone.
 - The first two local mobile Lighthouse runs scored 84 and 97 for performance. Loading the full report only when it opens cut the first download by about 7 KB of JavaScript. Three more runs scored 96, 94 and 95. Accessibility and best practices scored 100 each time. The deployed site still needs its own check.
+
+### Database checks
+
+- Set a ten-minute limit of five AI requests per IP to leave room for edits. Three lead requests allow a retry after a typo. These are starting values to test with users.
+- Set one $5 budget per UTC day across all users. A test left one cent and held two requests at the same lock in PostgreSQL. Only one got through. A second test caught a crash when the private key was missing. The request now stops safely.
+- The database tests ran locally and on GitHub Actions. They made no paid calls. The next step is to connect these rules to the server routes.
