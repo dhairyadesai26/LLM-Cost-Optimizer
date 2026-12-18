@@ -38,6 +38,14 @@ The models in this file have made-up prices so the answers are easy to check by 
 2. Try all 18 task and quality combinations. Each must return three eligible options and their trade-offs.
 3. Mix all models in one report and vary the cache and batch shares. Check that the chart balances and the final bill stays between zero and the starting cost.
 
+## tests/share.test.ts
+
+1. Generate two links from one workload. Both keep the original inputs after the draft changes.
+2. Share the maximum 20 rows with custom settings. Confirm the URL fits and every amount matches.
+3. Reject email, company, prompts and prices in either the input rows or the settings.
+4. Decode a known version 1 link and check the model, task, quality and savings.
+5. Reject truncated links, extra data, unknown codes, invalid counts and unsupported versions.
+
 ## e2e/calculator.spec.ts
 
 Run `npx playwright install chromium --only-shell` once. Then run `npm run build` and `npm run test:browser`. Playwright starts the production app on port 3030. Each test runs at desktop and phone widths.

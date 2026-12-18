@@ -22,7 +22,7 @@ export interface Model {
 }
 
 const percent = z.number().min(0).max(100);
-const settings = z.strictObject({
+export const settings = z.strictObject({
   hitPercent: percent.default(80),
   easyPercent: percent.max(50).default(20),
   peakPercent: percent.default(100),
