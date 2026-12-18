@@ -48,7 +48,7 @@ Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TE
 
 1. Import this repository into Vercel. Choose Next.js, Node.js 24 and the `main` branch. Use the repository root and default build command.
 2. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. To use a custom domain, set `SITE_URL` to the full public address including `https://` and redeploy. This setting is optional.
-3. Open a report link while signed out. Check that the figures match, then add `/preview` to the link to see the image. A local link only works on the computer running the app.
+3. Run `node scripts/check-deployment.ts https://your-public-domain` with the final site address. It checks the app and a shared report without a login. Open a report in a private window as well. A local link only works on the computer running the app.
 
 ## Decisions
 

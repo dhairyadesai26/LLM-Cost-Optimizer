@@ -1,0 +1,9 @@
+.local/
+tmp/
+.env*
+*.pem
+*.log
+playwright-report/
+test-results/
+coverage/
+docs/screenshots/

@@ -67,3 +67,9 @@ Use the same browser command as above. These checks run at both screen sizes.
 2. Request a zero-savings report as a link preview bot. Check the absolute Open Graph and X image links, indexing instructions and actual PNG dimensions. An unrelated forwarded host must not change the links.
 3. Check a broken report and its preview. Both must return HTTP 404.
 4. Block the browser's random number generator. The visitor can still open the report, read the savings and return to editing.
+
+## scripts/check-deployment.ts
+
+Run `node scripts/check-deployment.ts https://your-public-domain` with the final public address. For a local check, start the app and use `node scripts/check-deployment.ts http://localhost:3000`.
+
+The script sends no cookies or credentials. It checks the home page, opens a sample report as a preview bot and compares the savings with the local calculation. It checks the Open Graph and X tags, downloads the preview and verifies that it is a complete 1,200 × 630 PNG. Broken report and preview links must return 404. A sign-in page, redirect or wrong preview domain fails the check.
