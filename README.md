@@ -49,16 +49,18 @@ Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TE
 The manual form and public links work on their own. The database rules for the AI and email forms can be tested separately while those forms are in development.
 
 1. Use an empty Postgres database for InferWise. Copy [the example settings](.env.example) to `.env.local` if you do not already have that file.
-2. Set `DATABASE_URL` to the [Neon connection string](https://neon.com/docs/connect/connection-pooling). Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
+2. Open the Neon project and click **Connect**. Pick the branch and database for this app. Leave **Connection pooling** on and copy the [connection string](https://neon.com/docs/connect/connect-from-any-app). Paste the full value starting with `postgresql://` after `DATABASE_URL=` in `.env.local`. Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
 3. Run `npm run db:setup` once. This creates the counters and the function that checks them. Running it again keeps the current counters.
 
 Keep both values on the server. Use the same key for every server that shares a budget. Keep them out of Git, screenshots and browser code.
 
 ### Deploy to Vercel
 
-1. Import this repository into Vercel. Choose Next.js, Node.js 24 and the `main` branch. Use the repository root and default build command.
-2. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. To use a custom domain, set `SITE_URL` to the full public address including `https://` and redeploy. This setting is optional.
-3. Run `node scripts/check-deployment.ts https://your-public-domain` with the final site address. It checks the app and a shared report without a login. Open a report in a private window as well. A local link only works on the computer running the app.
+1. [Import the GitHub repository](https://vercel.com/new) into Vercel. Choose Next.js and the `main` branch. Use the repository root and default build settings. The project uses Node.js 24, matching the tests on GitHub.
+2. For the database features, add `DATABASE_URL` and `RATE_LIMIT_SECRET` under **Environment Variables** for **Production**. Copy only the value of each variable. Vercel cannot read your local `.env.local` file. Use a separate test database if you enable previews.
+3. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. Leave `SITE_URL` unset for the standard Vercel domain. For a custom domain, set it to the full public address including `https://`.
+4. Click **Deploy**. If you changed settings on an existing deployment, [redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) to apply them.
+5. Run `node scripts/check-deployment.ts https://your-public-domain` with the final site address. It checks the app and a shared report without a login. Open a report in a private window as well. A local link only works on the computer running the app.
 
 ## Decisions
 
