@@ -53,6 +53,7 @@ Run `npx playwright install chromium --only-shell` once. Then run `npm run build
 1. Clear the example, enter part of a new workload, reload and complete the form. Verify the $30 bill has no sample traffic.
 2. Check both example tasks, monthly savings, annual savings and the return to editing. Scan the form and report with axe and check for horizontal overflow.
 3. Leave a required field empty and check that the report stays closed. Edit the request count, switch provider, reload, add a workload and remove it.
+4. Try a workload that costs $0.20 with no cheaper option. Check the equal bills, the visible ribbon between them and the message in the report.
 
 The browser tests catch some accessibility issues. The deployed site also needs a separate mobile Lighthouse check.
 

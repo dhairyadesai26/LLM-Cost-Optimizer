@@ -10,7 +10,7 @@ function Flow({ fraction }: { fraction: number }) {
   return (
     <svg className="flow" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <linearGradient id="stream">
+        <linearGradient id="stream" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="360" y2="0">
           <stop stopColor="#65b3ff" />
           <stop offset="0.54" stopColor="#57d4db" />
           <stop offset="1" stopColor="#7df1bc" />

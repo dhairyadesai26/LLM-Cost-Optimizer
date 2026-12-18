@@ -58,3 +58,33 @@ test("invalid drafts block reports and saved edits survive reload", async ({ pag
   await page.getByRole("button", { name: "Remove workload 3" }).click();
   await expect(page.getByRole("button", { name: /Remove workload/ })).toHaveCount(2);
 });
+
+test("an efficient workload shows zero savings and a visible level ribbon", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Clear example data" }).click();
+  await page.getByRole("combobox", { name: "Provider", exact: true }).selectOption("Mistral");
+  await page.getByRole("combobox", { name: "Current model" }).selectOption("ministral-3b-2512");
+  await page.getByRole("combobox", { name: "Quality needed" }).selectOption("economy");
+  for (const field of ["Requests per month", "Avg. input tokens", "Avg. output tokens"]) {
+    await page.getByLabel(field).fill("1000");
+  }
+  await expect(page.getByText("Little room to save on this setup.")).toBeVisible();
+  const estimate = page.getByRole("region", { name: "Monthly estimate" });
+  await expect(estimate.getByText("$0.20", { exact: true })).toHaveCount(2);
+  // A gradient on a path with no height can disappear even when the SVG itself is visible.
+  const painted = await page.locator("svg.flow").evaluate(async (svg) => {
+    const image = new Image();
+    image.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+    ctx.drawImage(image, 0, 0, 360, 96);
+    return ctx.getImageData(180, 0, 1, 96).data.some((channel) => channel > 0);
+  });
+  expect(painted).toBe(true);
+  await page.getByRole("button", { name: "View full report" }).click();
+  await expect(page.getByRole("heading", { name: "No cheaper plan found" })).toBeVisible();
+});
