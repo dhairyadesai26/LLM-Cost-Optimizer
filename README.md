@@ -4,11 +4,11 @@
 
 InferWise helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
 
-See the [prices and sources](PRICING_SOURCES.md) and [quality tiers by task](MODEL_TIERS.md).
+See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md) and [how the app works](ARCHITECTURE.md).
 
 ## Screenshots
 
-These examples use a chat assistant and a ticket classifier. The amounts are estimates for the sample inputs.
+The example combines 40,000 chats with 200,000 ticket labels a month. At the rates checked on December 17, the estimated bill falls from $2,888 to $734.55. Try setting the cache hit rate to zero to see how much depends on repeated input.
 
 ![Monthly cost and savings for two example workloads](docs/screenshots/calculator.png)
 
@@ -20,6 +20,16 @@ These examples use a chat assistant and a ticket classifier. The amounts are est
 <img src="docs/screenshots/mobile.png" width="320" alt="Editing a chat workload on a phone">
 
 </details>
+
+## Share a report
+
+Choose **View full report**, then **Share report** and **Copy link**. Open the link in a private window to see what a teammate gets. They can read the report without signing in. Editing your draft leaves their copy of the inputs alone.
+
+Anyone with the link can see the models, usage, settings and costs. The URL contains the inputs in a compact, readable format. It leaves out names, emails and prompts. Only share figures you are comfortable making public. Links cannot be revoked individually, and estimates can change when prices change.
+
+Here is the preview for the two example workloads.
+
+<img src="docs/screenshots/preview.png" width="600" alt="Example link preview showing an estimated $2,153.45 in monthly savings">
 
 ## Quick start
 
@@ -34,7 +44,11 @@ Open [localhost on port 3000](http://localhost:3000). The manual calculator need
 
 Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TESTS.md) for the browser checks. To try the production build, run `npm run build` followed by `npm start`.
 
-To deploy the manual calculator, import this repository into Vercel, select Next.js, use Node.js 24 and deploy the main branch.
+### Deploy to Vercel
+
+1. Import this repository into Vercel. Choose Next.js, Node.js 24 and the `main` branch. Use the repository root and default build command.
+2. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. To use a custom domain, set `SITE_URL` to the full public address including `https://` and redeploy. This setting is optional.
+3. Open a report link while signed out. Check that the figures match, then add `/preview` to the link to see the image. A local link only works on the computer running the app.
 
 ## Decisions
 

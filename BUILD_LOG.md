@@ -29,3 +29,15 @@ The first two entries were written on December 17 from my recollection of the pl
 - Try a 20% routing split to limit how much traffic moves before testing the smaller model. Skip the split for frontier tasks. Count a split or a full switch only once.
 - Use peak rates for direct DeepSeek traffic unless the user changes the peak share. This keeps the estimate from promising off-peak rates for a busy weekday.
 - Limit each report to 20 tasks. Use up to 100,000 input tokens and 16,384 output tokens per request to keep the comparison within the short input price bands and common text limits.
+
+## Day 4 — 2026-12-18
+**Hours worked:** Pending confirmation  
+**Shipped today:** Added read-only report links and a preview image with the savings. Tested the links in a fresh browser session. Fixed a blank chart when savings were zero. The report also opens if the browser cannot create a share link.  
+**Learned:** The chart used each line's height to draw its colors. At zero savings the lines were flat, so the colors disappeared. Using the full chart for the colors fixed it. A browser test now checks the pixels in the middle.  
+**Stuck on:** Vercel requires sign-in. The site is still local and Neon is not connected yet.  
+**Tomorrow:** Let people describe their work in plain English, review suggested fields and correct them before calculating costs. Test what happens when the AI is unavailable or reaches its daily budget.
+
+### Sharing and speed checks
+
+- The public link includes usage and settings. It leaves out contact details and free text. Anyone with the link can read the figures. Changing a draft leaves the old link alone.
+- The first two local mobile Lighthouse runs scored 84 and 97 for performance. Loading the full report only when it opens cut the first download by about 7 KB of JavaScript. Three more runs scored 96, 94 and 95. Accessibility and best practices scored 100 each time. The deployed site still needs its own check.
