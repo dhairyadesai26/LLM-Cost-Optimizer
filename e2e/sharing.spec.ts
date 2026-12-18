@@ -2,6 +2,23 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { encodeReport } from "../src/domain/share";
 
+test("the full report still opens if the browser cannot generate a link", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    Object.defineProperty(window.crypto, "getRandomValues", {
+      value: () => {
+        throw new Error("Random numbers unavailable");
+      },
+    });
+  });
+  await page.getByRole("button", { name: "View full report" }).click();
+  await expect(page.getByRole("heading", { name: "Savings report" })).toBeVisible();
+  await expect(page.getByText("$2,153.45", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sharing is unavailable for this report.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit workloads" }).click();
+  await expect(page.getByLabel("Requests per month")).toHaveValue("40000");
+});
+
 test("a new visitor can open a shared report without inheriting the editor's draft", async ({
   page,
   browser,

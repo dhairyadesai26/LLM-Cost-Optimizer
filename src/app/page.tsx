@@ -15,16 +15,18 @@ import {
   Trash2,
   Waypoints,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { Editor, Slider, taskLabels } from "../components/Editor";
 import { EstimatePanel, usd } from "../components/EstimatePanel";
-import { ReportView } from "../components/Report";
-import { ShareReport } from "../components/ShareReport";
 import { catalog } from "../domain/catalog";
 import { estimate } from "../domain/estimate";
-import { encodeReport } from "../domain/share";
 import { draftSchema, type WorkloadLine, workloadSchema } from "../domain/workload";
+
+const DetailedReport = dynamic(() => import("../components/DetailedReport"), {
+  loading: () => <p role="status">Opening your report…</p>,
+});
 
 const example: WorkloadLine[] = [
   {
@@ -87,10 +89,13 @@ export default function Page() {
   const [sample, setSample] = useState(true);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
-  const [reportToken, setReportToken] = useState<string | null>(null);
+  const [showReport, setShowReport] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const valid = validLines.safeParse(lines);
-  const report = valid.success ? estimate(valid.data, catalog, scenario) : null;
+  const valid = useMemo(() => validLines.safeParse(lines), [lines]);
+  const report = useMemo(
+    () => (valid.success ? estimate(valid.data, catalog, scenario) : null),
+    [valid, scenario],
+  );
 
   useEffect(() => {
     try {
@@ -130,7 +135,7 @@ export default function Page() {
     setActive(active > index ? active - 1 : Math.min(active, lines.length - 2));
   }
   function switchView(show: boolean) {
-    setReportToken(show && report ? encodeReport(lines, report.scenario) : null);
+    setShowReport(show);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector("main")?.focus({ preventScroll: true }));
   }
@@ -164,13 +169,8 @@ export default function Page() {
         </div>
       </header>
       <main tabIndex={-1} className="wrap">
-        {reportToken && report ? (
-          <ReportView
-            report={report}
-            lines={lines}
-            onEdit={() => switchView(false)}
-            share={<ShareReport token={reportToken} />}
-          />
+        {showReport && report ? (
+          <DetailedReport report={report} lines={lines} onEdit={() => switchView(false)} />
         ) : (
           <>
             <div className="intro">
