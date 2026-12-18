@@ -73,3 +73,14 @@ Use the same browser command as above. These checks run at both screen sizes.
 Run `node scripts/check-deployment.ts https://your-public-domain` with the final public address. For a local check, start the app and use `node scripts/check-deployment.ts http://localhost:3000`.
 
 The script sends no cookies or credentials. It checks the home page, opens a sample report as a preview bot and compares the savings with the local calculation. It checks the Open Graph and X tags, downloads the preview and verifies that it is a complete 1,200 × 630 PNG. Broken report and preview links must return 404. A sign-in page, redirect or wrong preview domain fails the check.
+
+## integration/limits.test.ts
+
+Run `npm run test:db` against a local PostgreSQL 16 database named `inferwise_test`. Set `TEST_DATABASE_URL` in the terminal to that database's connection string. The test accepts only a local address with no query parameters. It uses a new schema for each run, applies the setup twice and removes just that schema at the end. It never reads `DATABASE_URL`. GitHub Actions starts a fresh PostgreSQL service for this step.
+
+1. Reserve $4.99 of the $5 budget. Pause two one-cent requests at the same database lock and release them together. Exactly one succeeds. Lead requests still work when the AI budget is full.
+2. Try eight AI requests from one IP at once. Five succeed. The three lead requests have a separate limit. Check that the counters contain no raw IP and refused calls use no AI budget.
+3. Move the budget to yesterday and the IP counter back 11 minutes. Check that today's first call works.
+4. Reject a missing secret, invalid address, zero cost, fractional units and an over-budget request before recording a counter.
+5. Check that two ways of writing the same IPv6 address share one limit. Clear a stale counter on the next request.
+6. Disconnect the database. Both types of request must stop.

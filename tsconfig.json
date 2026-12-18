@@ -36,6 +36,7 @@
     "src/**/*.tsx",
     "tests/**/*.ts",
     "scripts/**/*.ts",
+    "integration/**/*.ts",
     "e2e/**/*.ts",
     "playwright.config.ts",
     ".next/types/**/*.ts",
