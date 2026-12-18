@@ -75,6 +75,21 @@
   border-color: var(--green);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 490px) {
+  .actions {
+    gap: 7px;
+  }
+  .edit {
+    font-size: 0.87rem;
+    padding-inline: 10px;
+  }
+}
+
 .report .totals {
   margin: 24px 0 18px;
   display: grid;

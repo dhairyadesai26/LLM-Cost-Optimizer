@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronDown, TrendingDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { catalog, checkedOn } from "../domain/catalog";
 import type { Report } from "../domain/estimate";
 import type { Task, WorkloadLine } from "../domain/workload";
@@ -213,18 +214,26 @@ function Workload({ line, row, index }: { line: WorkloadLine; row: Result; index
   );
 }
 
-type ReportProps = { lines: WorkloadLine[]; report: Report; onEdit?: () => void };
+type ReportProps = {
+  lines: WorkloadLine[];
+  report: Report;
+  onEdit?: () => void;
+  share?: ReactNode;
+};
 
-export function ReportView({ lines, report, onEdit }: ReportProps) {
+export function ReportView({ lines, report, onEdit, share }: ReportProps) {
   const { scenario } = report;
   return (
     <div className={styles.report}>
       <div className={styles.heading}>
         <h1>Savings report</h1>
         {onEdit && (
-          <button type="button" className={styles.edit} onClick={onEdit}>
-            <ArrowLeft size={17} aria-hidden="true" /> Edit workloads
-          </button>
+          <div className={styles.actions}>
+            <button type="button" className={styles.edit} onClick={onEdit}>
+              <ArrowLeft size={17} aria-hidden="true" /> Edit workloads
+            </button>
+            {share}
+          </div>
         )}
       </div>
       <p>

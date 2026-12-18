@@ -57,3 +57,11 @@ Run `npx playwright install chromium --only-shell` once. Then run `npm run build
 The browser tests catch some accessibility issues. The deployed site also needs a separate mobile Lighthouse check.
 
 CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md). To run the same browser locally, set `CHROME_CHANNEL=chrome` if Chrome is installed. You can then skip the Chromium download.
+
+## e2e/sharing.spec.ts
+
+Use the same browser command as above. These checks run at both screen sizes.
+
+1. Open the sharing dialog, check the privacy notice, preview and copy action, then edit the draft. Open the original link in a clean browser session and check the figures, read-only view, layout and accessibility.
+2. Request a zero-savings report as a link preview bot. Check the absolute Open Graph and X image links, indexing instructions and actual PNG dimensions. An unrelated forwarded host must not change the links.
+3. Check a broken report and its preview. Both must return HTTP 404.

@@ -20,10 +20,11 @@ import { z } from "zod";
 import { Editor, Slider, taskLabels } from "../components/Editor";
 import { EstimatePanel, usd } from "../components/EstimatePanel";
 import { ReportView } from "../components/Report";
+import { ShareReport } from "../components/ShareReport";
 import { catalog } from "../domain/catalog";
 import { estimate } from "../domain/estimate";
+import { encodeReport } from "../domain/share";
 import { draftSchema, type WorkloadLine, workloadSchema } from "../domain/workload";
-import "./home.css";
 
 const example: WorkloadLine[] = [
   {
@@ -86,7 +87,7 @@ export default function Page() {
   const [sample, setSample] = useState(true);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
-  const [showReport, setShowReport] = useState(false);
+  const [reportToken, setReportToken] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const valid = validLines.safeParse(lines);
   const report = valid.success ? estimate(valid.data, catalog, scenario) : null;
@@ -129,7 +130,7 @@ export default function Page() {
     setActive(active > index ? active - 1 : Math.min(active, lines.length - 2));
   }
   function switchView(show: boolean) {
-    setShowReport(show);
+    setReportToken(show && report ? encodeReport(lines, report.scenario) : null);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector("main")?.focus({ preventScroll: true }));
   }
@@ -163,8 +164,13 @@ export default function Page() {
         </div>
       </header>
       <main tabIndex={-1} className="wrap">
-        {showReport && report ? (
-          <ReportView report={report} lines={lines} onEdit={() => switchView(false)} />
+        {reportToken && report ? (
+          <ReportView
+            report={report}
+            lines={lines}
+            onEdit={() => switchView(false)}
+            share={<ShareReport token={reportToken} />}
+          />
         ) : (
           <>
             <div className="intro">

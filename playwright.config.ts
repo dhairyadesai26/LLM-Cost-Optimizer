@@ -8,6 +8,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
+    env: { SITE_URL: "http://127.0.0.1:3030" },
     command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3030",
     url: "http://127.0.0.1:3030",
     reuseExistingServer: !process.env.CI,

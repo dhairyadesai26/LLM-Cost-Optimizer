@@ -1,0 +1,86 @@
+.action,
+.title,
+.title button,
+.copyRow,
+.modal a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.action {
+  background: #006e5d;
+  color: white;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 9px 16px;
+  min-height: 44px;
+  white-space: nowrap;
+  justify-content: center;
+}
+.action:hover {
+  background: #035749;
+}
+.modal {
+  padding: clamp(18px, 4vw, 26px);
+  width: 490px;
+  box-shadow: 0 18px 70px #071e3440;
+}
+.title {
+  justify-content: space-between;
+}
+.title button {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #35576a;
+  background: #f0f5f8;
+}
+.modal p {
+  font-size: 0.94rem;
+  margin: 10px 0 18px;
+}
+.modal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #0c283e;
+}
+.copyRow {
+  margin-top: 18px;
+}
+.copyRow input {
+  border: 1px solid #bdcdd9;
+  border-radius: 9px;
+  min-width: 0;
+  padding: 10px;
+  height: 44px;
+  font-size: 1rem;
+  color: #43576c;
+  flex: 1;
+}
+.modal [role="status"]:not(:empty) {
+  font-size: 0.88rem;
+  color: #31475a;
+  margin-top: 10px;
+}
+.modal a {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #006e5d;
+  margin-top: 18px;
+  width: fit-content;
+}
+.modal a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 490px) {
+  .action {
+    font-size: 0.87rem;
+    padding-inline: 11px;
+  }
+  .modal {
+    max-width: 94vw;
+  }
+}

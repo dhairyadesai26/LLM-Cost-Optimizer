@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource-variable/manrope/wght.css";
+import "./home.css";
 
 export const metadata: Metadata = {
   title: "InferWise — Intelligent LLM Cost Optimization & Model Routing Platform",
