@@ -15,7 +15,7 @@ Run `npm ci` once on Node.js 24. Run the unit tests with `npm test`. For one fil
 Run `node --test tests/intake.test.ts`. No API key is needed.
 
 1. Keep multiple suggested workloads and their inference labels. Accept every catalog model.
-2. Reject the whole result if a row has an unknown model, bad count, invalid label, duplicate label, missing field or extra data. Reject empty and oversized results.
+2. Reject the whole result if a row has an unknown model, bad count, fractional percentage, invalid label, duplicate label, missing field or extra data. Reject empty and oversized results.
 3. Mark the model as inferred when the visitor did not name it. Keep explicit choices unchanged.
 4. Trim descriptions and reject blank or oversized input. A visitor cannot set the AI model or request cost.
 
@@ -27,7 +27,7 @@ Run `node --test tests/intake-api.test.ts`. The provider and budget responses ar
 2. Check that a reservation precedes one request with fixed model, output limit, schema and no tools. Only validated suggestions may come back.
 3. Reject malformed JSON, unexpected fields, cross-site submissions, oversized descriptions and oversized bodies even without a length header.
 4. Stop before calling OpenAI when disabled, rate limited, out of budget or disconnected from the database.
-5. Reject a refusal, incomplete answer, broken JSON, empty result, bad second workload or duplicate answer.
+5. Reject a refusal, incomplete response or message, broken JSON, empty result, bad second workload or duplicate answer.
 6. Abort a slow request and handle a provider error without retrying or returning private details.
 7. Accept only one address from Vercel. Ignore other forwarding headers and share a local bucket during development.
 

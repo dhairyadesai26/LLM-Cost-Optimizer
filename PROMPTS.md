@@ -114,12 +114,12 @@ The server sets `text.format` to [Structured Outputs](https://developers.openai.
             ]
           },
           "prefixPercent": {
-            "type": "number",
+            "type": "integer",
             "minimum": 0,
             "maximum": 100
           },
           "batchPercent": {
-            "type": "number",
+            "type": "integer",
             "minimum": 0,
             "maximum": 100
           },

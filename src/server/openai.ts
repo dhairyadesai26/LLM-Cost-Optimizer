@@ -53,6 +53,7 @@ const completed = z.object({
       z.object({ type: z.literal("reasoning") }),
       z.object({
         type: z.literal("message"),
+        status: z.literal("completed"),
         content: z.tuple([z.object({ type: z.literal("output_text"), text: z.string() })]),
       }),
     ]),

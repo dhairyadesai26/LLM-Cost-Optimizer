@@ -33,7 +33,7 @@ const request = (body = raw, headers: Record<string, string> = {}) =>
 function envelope(text: string) {
   return {
     status: "completed",
-    output: [{ type: "message", content: [{ type: "output_text", text }] }],
+    output: [{ type: "message", status: "completed", content: [{ type: "output_text", text }] }],
   };
 }
 
@@ -140,10 +140,11 @@ test("refusal, truncation, non-JSON and invalid data never become a partial revi
   for (const payload of [
     null,
     { ...valid, status: "incomplete" },
+    { ...valid, output: [{ ...valid.output[0], status: "incomplete" }] },
     envelope("oops"),
     envelope(JSON.stringify({ lines: [] })),
     envelope(JSON.stringify({ lines: [suggestion, { ...suggestion, requests: -5 }] })),
-    { ...valid, output: [{ type: "message", content: [{ type: "refusal", refusal: "no" }] }] },
+    { ...valid, output: [{ ...valid.output[0], content: [{ type: "refusal", refusal: "no" }] }] },
     { ...valid, output: [...valid.output, ...valid.output] },
   ]) {
     await checkError(

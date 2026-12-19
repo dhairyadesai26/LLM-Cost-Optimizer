@@ -7,7 +7,11 @@ export const descriptionSchema = z.strictObject({
   description: z.string().max(MAX_DESCRIPTION).trim().min(1),
 });
 
-const row = workloadLineSchema(catalog.map((model) => model.id));
+const percentage = z.int().min(0).max(100);
+const row = workloadLineSchema(catalog.map((model) => model.id)).extend({
+  prefixPercent: percentage,
+  batchPercent: percentage,
+});
 const suggestion = row.extend({
   inferred: z
     .array(row.keyof())
