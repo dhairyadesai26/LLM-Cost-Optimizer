@@ -8,10 +8,11 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    env: { SITE_URL: "http://127.0.0.1:3030" },
+    env: { SITE_URL: "http://127.0.0.1:3030", INFERWISE_AI_ENABLED: "false" },
     command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3030",
     url: "http://127.0.0.1:3030",
-    reuseExistingServer: !process.env.CI,
+    // Always use our own server with paid requests disabled, even on developer machines.
+    reuseExistingServer: false,
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 1000 } } },

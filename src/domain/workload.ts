@@ -22,18 +22,19 @@ export type Quality = WorkloadLine["quality"];
 
 // Empty number inputs read as NaN, which JSON stores as null. Only drafts can
 // contain these gaps. Reports always pass the stricter workloadSchema below.
+export const draftCount = z
+  .number()
+  .nullable()
+  .transform((value) => value ?? Number.NaN);
+
 export function draftSchema(modelIds: readonly string[]) {
-  const count = z
-    .number()
-    .nullable()
-    .transform((value) => value ?? Number.NaN);
   return z
     .array(
       line.extend({
         modelId: z.enum(modelIds),
-        requests: count,
-        inputTokens: count,
-        outputTokens: count,
+        requests: draftCount,
+        inputTokens: draftCount,
+        outputTokens: draftCount,
       }),
     )
     .min(1)

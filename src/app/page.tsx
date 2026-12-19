@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { Editor, Slider, taskLabels } from "../components/Editor";
 import { EstimatePanel, usd } from "../components/EstimatePanel";
+import { Intake, IntakeReview, restoreReview, type Suggestions } from "../components/Intake";
 import { catalog } from "../domain/catalog";
 import { estimate } from "../domain/estimate";
 import { draftSchema, type WorkloadLine, workloadSchema } from "../domain/workload";
@@ -90,11 +91,12 @@ export default function Page() {
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
   const [showReport, setShowReport] = useState(false);
+  const [review, setReview] = useState<Suggestions | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const valid = useMemo(() => validLines.safeParse(lines), [lines]);
   const report = useMemo(
-    () => (valid.success ? estimate(valid.data, catalog, scenario) : null),
-    [valid, scenario],
+    () => (!review && valid.success ? estimate(valid.data, catalog, scenario) : null),
+    [review, valid, scenario],
   );
 
   useEffect(() => {
@@ -109,6 +111,7 @@ export default function Page() {
     } catch {
       setNotice("Could not load saved values. The example is shown.");
     }
+    setReview(restoreReview());
     setReady(true);
   }, []);
   useEffect(() => {
@@ -140,6 +143,16 @@ export default function Page() {
     requestAnimationFrame(() => document.querySelector("main")?.focus({ preventScroll: true }));
   }
 
+  function finishReview(confirmed?: WorkloadLine[]) {
+    if (confirmed) {
+      setLines(confirmed);
+      setActive(0);
+      setSample(false);
+    }
+    setReview(null);
+    switchView(false);
+  }
+
   return (
     <>
       <header className="nav">
@@ -169,7 +182,9 @@ export default function Page() {
         </div>
       </header>
       <main tabIndex={-1} className="wrap">
-        {showReport && report ? (
+        {review ? (
+          <IntakeReview initial={review} onFinish={finishReview} />
+        ) : showReport && report ? (
           <DetailedReport report={report} lines={lines} onEdit={() => switchView(false)} />
         ) : (
           <>
@@ -200,6 +215,12 @@ export default function Page() {
             {notice && <p role="status">{notice}</p>}
             <div className="workspace">
               <section className="workloads" aria-label="Workload editor">
+                <Intake
+                  onReview={(rows) => {
+                    setReview(rows);
+                    switchView(false);
+                  }}
+                />
                 <div className="panel-top">
                   <h2>
                     Workloads <span>{lines.length}</span>
@@ -305,6 +326,10 @@ export default function Page() {
       </footer>
       <dialog ref={dialog} aria-labelledby="help">
         <h2 id="help">How it works</h2>
+        <p>
+          Describe your workload to let AI suggest values, or enter them by hand. Check the AI
+          suggestions before you calculate. The form saves only the numbers and choices.
+        </p>
         <p>
           Start with one task per workload. Use monthly requests and the average billed tokens per
           request. Include reasoning tokens in the output.

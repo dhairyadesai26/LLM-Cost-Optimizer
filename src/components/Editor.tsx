@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { catalog } from "../domain/catalog";
 import { type Quality, qualities, type Task, tasks, type WorkloadLine } from "../domain/workload";
+import styles from "./intake.module.css";
 
 const providers = Array.from(new Set(catalog.map((model) => model.provider)));
 export const taskLabels: Record<Task, string> = {
@@ -17,21 +18,35 @@ const qualityLabels: Record<Quality, string> = {
   frontier: "Must stay frontier",
 };
 
+function FieldLabel({ label, inferred }: { label: string; inferred?: boolean }) {
+  if (!inferred) return label;
+  return (
+    <span className={styles.fieldLabel}>
+      {label}
+      <em aria-hidden="true" className={styles.marker}>
+        Inferred
+      </em>
+    </span>
+  );
+}
+
 export function Slider({
   label,
   value,
   max = 100,
+  inferred,
   change,
 }: {
   label: string;
   value: number;
   max?: number;
+  inferred?: boolean;
   change: (value: number) => void;
 }) {
   return (
     <label className="slider">
       <span>
-        {label} <b>{value}%</b>
+        <FieldLabel label={label} inferred={inferred} /> <b>{value}%</b>
       </span>
       <input
         type="range"
@@ -39,6 +54,7 @@ export function Slider({
         max={max}
         value={value}
         aria-label={label}
+        aria-description={inferred ? "Inferred by AI" : undefined}
         aria-valuetext={`${value}%`}
         style={{ backgroundSize: `${(value / max) * 100}% 100%` }}
         onChange={(e) => change(e.target.valueAsNumber)}
@@ -52,21 +68,25 @@ function Count({
   value,
   min = 1,
   max,
+  inferred,
   change,
 }: {
   label: string;
   value: number;
   min?: number;
   max: number;
+  inferred?: boolean;
   change: (value: number) => void;
 }) {
   const invalid =
     Number.isFinite(value) && (!Number.isInteger(value) || value < min || value > max);
   return (
     <label>
-      {label}
+      <FieldLabel label={label} inferred={inferred} />
       <input
         type="number"
+        aria-label={label}
+        aria-description={inferred ? "Inferred by AI" : undefined}
         inputMode="numeric"
         min={min}
         max={max}
@@ -89,18 +109,25 @@ function Select({
   label,
   value,
   choices,
+  inferred,
   change,
 }: {
   label: string;
   value: string;
   choices: [string, string][];
+  inferred?: boolean;
   change: (value: string) => void;
 }) {
   return (
     <label>
-      {label}
+      <FieldLabel label={label} inferred={inferred} />
       <span className="select">
-        <select value={value} onChange={(e) => change(e.target.value)}>
+        <select
+          value={value}
+          aria-label={label}
+          aria-description={inferred ? "Inferred by AI" : undefined}
+          onChange={(e) => change(e.target.value)}
+        >
           {choices.map(([id, name]) => (
             <option value={id} key={id}>
               {name}
@@ -115,9 +142,11 @@ function Select({
 
 export function Editor({
   line,
+  inferred = [],
   change,
 }: {
   line: WorkloadLine;
+  inferred?: readonly (keyof WorkloadLine)[];
   change: (fields: Partial<WorkloadLine>) => void;
 }) {
   const provider = catalog.find((model) => model.id === line.modelId)?.provider ?? "";
@@ -126,6 +155,7 @@ export function Editor({
       <div className="fields">
         <Select
           label="Provider"
+          inferred={inferred.includes("modelId")}
           value={provider}
           choices={providers.map((p) => [p, p])}
           change={(p) => {
@@ -135,18 +165,21 @@ export function Editor({
         />
         <Select
           label="Current model"
+          inferred={inferred.includes("modelId")}
           value={line.modelId}
           choices={catalog.filter((m) => m.provider === provider).map((m) => [m.id, m.name])}
           change={(modelId) => change({ modelId })}
         />
         <Select
           label="Task type"
+          inferred={inferred.includes("task")}
           value={line.task}
           choices={tasks.map((t) => [t, taskLabels[t]])}
           change={(value) => change({ task: value as Task })}
         />
         <Select
           label="Quality needed"
+          inferred={inferred.includes("quality")}
           value={line.quality}
           choices={qualities.map((q) => [q, qualityLabels[q]])}
           change={(value) => change({ quality: value as Quality })}
@@ -155,18 +188,21 @@ export function Editor({
       <div className="fields counts">
         <Count
           label="Requests per month"
+          inferred={inferred.includes("requests")}
           max={1_000_000_000}
           value={line.requests}
           change={(requests) => change({ requests })}
         />
         <Count
           label="Avg. input tokens"
+          inferred={inferred.includes("inputTokens")}
           max={100_000}
           value={line.inputTokens}
           change={(inputTokens) => change({ inputTokens })}
         />
         <Count
           label="Avg. output tokens"
+          inferred={inferred.includes("outputTokens")}
           min={0}
           max={16384}
           value={line.outputTokens}
@@ -176,11 +212,13 @@ export function Editor({
       <div className="fields rates">
         <Slider
           label="Repeated input"
+          inferred={inferred.includes("prefixPercent")}
           value={line.prefixPercent}
           change={(prefixPercent) => change({ prefixPercent })}
         />
         <Slider
           label="Can wait 24 hours"
+          inferred={inferred.includes("batchPercent")}
           value={line.batchPercent}
           change={(batchPercent) => change({ batchPercent })}
         />

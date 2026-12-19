@@ -80,6 +80,15 @@ The browser tests catch some accessibility issues. The deployed site also needs 
 
 CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md). To run the same browser locally, set `CHROME_CHANNEL=chrome` if Chrome is installed. You can then skip the Chromium download.
 
+## e2e/intake.spec.ts
+
+Run `npm run build` and `npm run test:browser`. Playwright starts its own server with AI switched off. It supplies sample responses for the review tests. These checks run at both screen sizes.
+
+1. Call the local route with AI off. It must return only a disabled message and tell the browser not to cache it.
+2. Review one task without showing a price. Check the labels, field alignment, screen width and accessibility with axe. Keep blank and invalid edits across reloads. Correct the input to 2,000 tokens, confirm and check the $50 bill. Verify that the description stays out of browser storage and the report.
+3. Start with 5,555 requests. Cancel a two-task review and check that the original number survives a reload.
+4. Simulate invalid data, AI switched off, both limits, a timeout and an outage. Each should explain the problem and leave the manual form and report usable.
+
 ## e2e/sharing.spec.ts
 
 Use the same browser command as above. These checks run at both screen sizes.
