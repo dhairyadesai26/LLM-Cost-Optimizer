@@ -40,9 +40,10 @@ export function draftSchema(modelIds: readonly string[]) {
     .max(20);
 }
 
+export function workloadLineSchema(modelIds: readonly string[]) {
+  return line.extend({ modelId: z.enum(modelIds) });
+}
+
 export function workloadSchema(modelIds: readonly string[]) {
-  return z
-    .array(line.extend({ modelId: z.enum(modelIds) }))
-    .min(1)
-    .max(20);
+  return z.array(workloadLineSchema(modelIds)).min(1).max(20);
 }

@@ -10,6 +10,15 @@ Run `npm ci` once on Node.js 24. Run the unit tests with `npm test`. For one fil
 4. Reject the whole report if the second row has an unknown model, task or quality choice. Dropping that row would hide part of the bill.
 5. Reject extra fields such as a price override, an email address or a company name.
 
+## tests/intake.test.ts
+
+Run `node --test tests/intake.test.ts`. No API key is needed.
+
+1. Keep multiple suggested workloads and their inference labels. Accept every catalog model.
+2. Reject the whole result if a row has an unknown model, bad count, invalid label, duplicate label, missing field or extra data. Reject empty and oversized results.
+3. Mark the model as inferred when the visitor did not name it. Keep explicit choices unchanged.
+4. Trim descriptions and reject blank or oversized input. A visitor cannot set the AI model or request cost.
+
 ## tests/estimate.test.ts
 
 The models in this file have made-up prices so the answers are easy to check by hand. They never appear in the app.
