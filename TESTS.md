@@ -19,6 +19,18 @@ Run `node --test tests/intake.test.ts`. No API key is needed.
 3. Mark the model as inferred when the visitor did not name it. Keep explicit choices unchanged.
 4. Trim descriptions and reject blank or oversized input. A visitor cannot set the AI model or request cost.
 
+## tests/intake-api.test.ts
+
+Run `node --test tests/intake-api.test.ts`. The provider and budget responses are simulated. No test makes a paid call.
+
+1. Compare the instructions and schema in PROMPTS.md with the actual request.
+2. Check that a reservation precedes one request with fixed model, output limit, schema and no tools. Only validated suggestions may come back.
+3. Reject malformed JSON, unexpected fields, cross-site submissions, oversized descriptions and oversized bodies even without a length header.
+4. Stop before calling OpenAI when disabled, rate limited, out of budget or disconnected from the database.
+5. Reject a refusal, incomplete answer, broken JSON, empty result, bad second workload or duplicate answer.
+6. Abort a slow request and handle a provider error without retrying or returning private details.
+7. Accept only one address from Vercel. Ignore other forwarding headers and share a local bucket during development.
+
 ## tests/estimate.test.ts
 
 The models in this file have made-up prices so the answers are easy to check by hand. They never appear in the app.
