@@ -4,7 +4,7 @@
 
 InferWise helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
 
-See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md) and [how the app works](ARCHITECTURE.md).
+See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md), [AI prompt and limits](PROMPTS.md) and [how the app works](ARCHITECTURE.md).
 
 ## Screenshots
 
@@ -20,6 +20,14 @@ The example combines 40,000 chats with 200,000 ticket labels a month. At the rat
 <img src="docs/screenshots/mobile.png" width="320" alt="Editing a chat workload on a phone">
 
 </details>
+
+## Describe your workload
+
+With AI enabled, open **Describe your workload**, write a few sentences and choose **Review suggestions**. Leave out keys and private details. OpenAI receives the description. Look for the **Inferred** labels, correct any estimates, then choose **Calculate costs**. Cancel to keep your original draft.
+
+The screenshot shows a sample reply from a local test. The calculator also works with AI switched off.
+
+![Reviewing the estimated input length and quality requirement before calculating](docs/screenshots/review.png)
 
 ## Share a report
 
@@ -46,18 +54,24 @@ Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TE
 
 ### Set up the Postgres limits
 
-The manual form and public links work on their own. The database rules for the AI and email forms can be tested separately while those forms are in development.
+The manual form and public links work on their own. AI needs a shared database to check request limits before contacting OpenAI.
 
 1. Use an empty Postgres database for InferWise. Copy [the example settings](.env.example) to `.env.local` if you do not already have that file.
 2. Open the Neon project and click **Connect**. Pick the branch and database for this app. Leave **Connection pooling** on and copy the [connection string](https://neon.com/docs/connect/connect-from-any-app). Paste the full value starting with `postgresql://` after `DATABASE_URL=` in `.env.local`. Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
 3. Run `npm run db:setup` once. This creates the counters and the function that checks them. Running it again keeps the current counters.
 
-Keep both values on the server. Use the same key for every server that shares a budget. Keep them out of Git, screenshots and browser code.
+Keep both values on the server. Use the same rate limit secret for every server that shares a budget. Keep them out of Git, screenshots and browser code.
+
+### Enable AI only when ready for paid requests
+
+Leave `INFERWISE_AI_ENABLED=false` for free local testing. After setting up Postgres, set `OPENAI_API_KEY` to a dedicated key in `.env.local` and set `INFERWISE_AI_ENABLED=true`. Restart the server. Use one budget database for every copy of the app that uses that key.
+
+Each IP can make five requests per ten minutes. The server reserves $0.30 per attempt against a shared $5 limit. That allows 16 attempts per UTC day across all visitors. [See the calculation](PROMPTS.md#why-reserve-30-cents). If a limit is reached, the service is unavailable or a reply fails validation, use the manual form. The local tests use simulated replies. A live OpenAI call is still unverified.
 
 ### Deploy to Vercel
 
 1. [Import the GitHub repository](https://vercel.com/new) into Vercel. Choose Next.js and the `main` branch. Use the repository root and default build settings. The project uses Node.js 24, matching the tests on GitHub.
-2. For the database features, add `DATABASE_URL` and `RATE_LIMIT_SECRET` under **Environment Variables** for **Production**. Copy only the value of each variable. Vercel cannot read your local `.env.local` file. Use a separate test database if you enable previews.
+2. For the database features, add `DATABASE_URL` and `RATE_LIMIT_SECRET` under **Environment Variables** for **Production**. To enable paid intake, also set `OPENAI_API_KEY` and `INFERWISE_AI_ENABLED=true` there. Copy only the value of each variable. Vercel cannot read your local `.env.local` file. Leave AI off for previews.
 3. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. Leave `SITE_URL` unset for the standard Vercel domain. For a custom domain, set it to the full public address including `https://`.
 4. Click **Deploy**. If you changed settings on an existing deployment, [redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) to apply them.
 5. Run `node scripts/check-deployment.ts https://your-public-domain` with the final site address. It checks the app and a shared report without a login. Open a report in a private window as well. A local link only works on the computer running the app.

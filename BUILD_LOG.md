@@ -47,3 +47,16 @@ The first two entries were written on December 17 from my recollection of the pl
 - Set a ten-minute limit of five AI requests per IP to leave room for edits. Three lead requests allow a retry after a typo. These are starting values to test with users.
 - Set one $5 budget per UTC day across all users. A test left one cent and held two requests at the same lock in PostgreSQL. Only one got through. A second test caught a crash when the private key was missing. The request now stops safely.
 - The database tests ran locally and on GitHub Actions. They made no paid calls. The next step is to connect these rules to the server routes.
+
+## Day 5 — 2026-12-19
+**Hours worked:** Pending confirmation  
+**Shipped today:** Added a way to describe several tasks in plain English. Visitors can check and correct the suggested values before calculating. The server checks the shared budget before it contacts OpenAI.  
+**Learned:** In a browser test, entering zero input tokens and reloading made the review disappear. The draft used the same rules as a finished report. The tab now keeps unfinished edits, and calculation waits for a valid count.  
+**Stuck on:** The tests used simulated replies. A live OpenAI reply and the connection to Neon still need checking. The separate Postgres test database was unavailable for this run.  
+**Tomorrow:** Add a way to save a report by email after seeing the results. Test the signup for small savings and the call offer for large savings.
+
+### Review and budget checks
+
+- Reserve $0.30 for each attempt, even if it times out. That allows 16 attempts a day across the app. The [calculation](PROMPTS.md#why-reserve-30-cents) uses the full model window to avoid guessing token counts.
+- An inferred label wrapped onto another line on a phone. The two token fields now line up even when only one has a label. A browser test compares their positions.
+- Lint, TypeScript, the production build, 41 unit tests and 24 browser checks passed locally. One mobile Lighthouse run on localhost scored 99 for performance, 100 for accessibility and 100 for best practices. The public site still needs its own check.

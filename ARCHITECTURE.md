@@ -1,14 +1,20 @@
 # How InferWise works
 
-The calculator and shared reports work without an account. The solid paths below work in the local build. The dotted paths show the planned text and email features.
+The calculator and shared reports work without an account. Local tests use simulated OpenAI replies. The dotted paths show the planned email feature.
 
 ```mermaid
 flowchart TD
     A[Manual form] <--> B[Draft in this browser]
-    C[Plain English] -.-> D[Server checks limits and calls OpenAI]
-    D -.-> E[Review suggested fields]
-    E -.->|Confirm| A
-    D -.->|Failure| A
+    C[Plain English] --> D[Server checks the description]
+    D -->|Request a reservation| O[(Neon Postgres)]
+    O -->|Allowed| Q[Server calls OpenAI once]
+    Q --> V[Validate the whole reply]
+    V -->|Valid| E[Review suggested fields]
+    E -->|Confirm| A
+    D -->|Disabled or invalid| A
+    O -->|Limit reached or unavailable| A
+    Q -->|Timeout or failure| A
+    V -->|Invalid| A
     A --> F[Validate workloads]
     F --> G[TypeScript cost engine]
     H[Prices and quality tiers] --> G
@@ -19,9 +25,17 @@ flowchart TD
     K --> L[Read-only report]
     K --> M[Social preview image]
     I -.->|Opt in| N[Private lead form]
-    N -.-> O[(Neon Postgres)]
-    O -.-> P[Resend emails the link]
+    N -.->|Save contact details| O
+    N -.->|After saving| P[Resend emails the link]
 ```
+
+## From plain English to a draft
+
+1. The browser sends only the description to `POST /api/intake`. The server accepts up to 1,500 characters and counts the bytes as they arrive. A request over 8,192 bytes stops before it can use the budget.
+2. The server checks the request limits in Postgres. It allows two seconds to connect and 2.5 seconds for the query. A successful reservation allows one OpenAI request. The server stops waiting for OpenAI after ten seconds. The browser stops waiting after 16 seconds in total.
+3. OpenAI receives the [instructions and schema](PROMPTS.md) separately from the description. The model suggests up to 20 tasks and marks the fields it estimated. It has no tools and no role in choosing cheaper models. A model name missing from the description gets an extra **Inferred** label.
+4. The server checks the entire reply with Zod. The browser checks again before showing it. If any row fails, the visitor sees a message and can still fill in the manual form. A partial result could leave a whole task off the bill.
+5. During review, the tab keeps the suggested fields and edits in session storage. The app keeps the original manual draft in local storage and writes the raw description to neither place. Cancel brings back the original draft. **Calculate costs** checks the edited rows, removes the inference labels and replaces the draft. Only then does the calculator price the proposed workloads.
 
 ## From a workload to a bill
 
@@ -47,7 +61,7 @@ This approach keeps links working without a report database. It has two limits. 
 
 ## How the database limits work
 
-The rules in [the Postgres setup](db/001_limits.sql) are tested with PostgreSQL 16. The AI and email routes still need to call them.
+The AI route uses [the Postgres rules](db/001_limits.sql) tested with PostgreSQL 16. The rules also set aside a separate limit for the planned lead form. On Vercel the app reads one address from [Vercel's IP header](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for). Local requests share one counter.
 
 The server turns an IP address and the type of request into a code using HMAC and a private key. This lets the database count repeated requests without storing the IP. The same address gets different codes for the AI and lead forms. Each ten-minute window allows five AI requests and three lead requests. The next request clears counters more than 24 hours old.
 
@@ -55,11 +69,7 @@ The AI budget is shared across visitors. It resets at midnight UTC. The server m
 
 The code returns a refusal if the database is offline, the private key is missing or the amount is invalid. The lead form has a separate limit and uses none of the AI budget. A dedicated OpenAI key and a single budget database are necessary because this counter only covers requests made through the app.
 
-## Planned text intake
-
-The server will send a short workload description to OpenAI and check the returned fields. The visitor will see which values were inferred, edit any mistakes and confirm the rows before the engine prices them. Invalid output, a timeout or a disabled service will leave the manual form available.
-
-The server will limit input length, output tokens and time per request. Those limits and the model's rate will determine how much to reserve. If the daily budget runs out, the visitor can enter the workload by hand.
+The server caps output at 4,096 tokens and [reserves $0.30 per attempt](PROMPTS.md#why-reserve-30-cents). Sixteen attempts reserve $4.80. A seventeenth would exceed $5, so the server stops before contacting OpenAI. This leaves room for fewer visitors than charging the actual cost would. It also keeps the budget intact if the provider bills for a call that timed out.
 
 ## At 10,000 reports a day
 
