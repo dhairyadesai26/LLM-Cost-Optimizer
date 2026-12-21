@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { handleIntake, requestIP, type IntakeServices } from "../src/server/intake-handler.ts";
+import { requestIP } from "../src/server/request.ts";
+import { handleIntake, type IntakeServices } from "../src/server/intake-handler.ts";
 import { format, instructions, MAX_CALL_MICROS } from "../src/server/openai.ts";
 
 test("the published instructions and JSON schema match the actual API request", async () => {

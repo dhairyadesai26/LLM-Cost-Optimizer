@@ -1,4 +1,4 @@
-import { isIP } from "node:net";
+import { error, privateHeaders, readBody, tooLarge } from "./request.ts";
 import { descriptionSchema, MAX_DESCRIPTION } from "../domain/intake.ts";
 import type { reserveRequest } from "./limits.ts";
 import { makePayload, MAX_CALL_MICROS, readSuggestions } from "./openai.ts";
@@ -10,60 +10,20 @@ export type IntakeServices = {
   timeoutMs?: number;
 };
 
-const privateHeaders = { "Cache-Control": "no-store" };
-const maxBytes = 8192;
-const tooLarge = Symbol("too large");
-
-export function requestIP(headers: Headers, vercel: boolean) {
-  // Local development uses one shared bucket. Never trust client IP headers there.
-  if (!vercel) return "127.0.0.1";
-  const ip = headers.get("x-vercel-forwarded-for") ?? "";
-  return isIP(ip) ? ip : "";
-}
-
-function error(status: number, code: string) {
-  return Response.json({ error: code }, { status, headers: privateHeaders });
-}
-
-async function readBody(request: Request) {
-  if (Number(request.headers.get("content-length")) > maxBytes) return tooLarge;
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  // Count real bytes too, including chunked bodies with no Content-Length.
-  const bytes = new Uint8Array(maxBytes);
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (size + value.length > maxBytes) {
-        void reader.cancel().catch(() => {});
-        return tooLarge;
-      }
-      bytes.set(value, size);
-      size += value.length;
-    }
-    const input = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size)),
-    );
-    if (typeof input?.description === "string" && input.description.length > MAX_DESCRIPTION)
-      return tooLarge;
-    return descriptionSchema.safeParse(input).data;
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function handleIntake(request: Request, services: IntakeServices | null) {
   if (!services) return error(503, "disabled");
-  const type = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  if (type !== "application/json" || request.headers.get("sec-fetch-site") === "cross-site") {
-    return error(400, "invalid_input");
+  const input = await readBody(request);
+  if (
+    input === tooLarge ||
+    (typeof input === "object" &&
+      input !== null &&
+      "description" in input &&
+      typeof input.description === "string" &&
+      input.description.length > MAX_DESCRIPTION)
+  ) {
+    return error(413, "too_large");
   }
-  const data = await readBody(request);
-  if (data === tooLarge) return error(413, "too_large");
+  const data = descriptionSchema.safeParse(input).data;
   if (!data) return error(400, "invalid_input");
   if (request.signal.aborted) return error(504, "timeout");
 
