@@ -210,6 +210,13 @@ function Workload({ line, row, index }: { line: WorkloadLine; row: Result; index
       <p>
         {line.prefixPercent}% repeated input · {line.batchPercent}% can wait up to 24 hours
       </p>
+      {row.commitment.extraSavings > 0 && (
+        <p>
+          With Meterline’s optional 20% discount, this task would cost{" "}
+          <strong>{dollars(row.commitment.cost)}</strong> per month, saving another{" "}
+          {dollars(row.commitment.extraSavings)}.
+        </p>
+      )}
       <Comparison row={row} first={index === 0} />
     </article>
   );
@@ -281,7 +288,8 @@ export function ReportView({ lines, report, onEdit, share, contact }: ReportProp
         </p>
         <p>
           Quality tiers are a guide. Check real answers before switching. Prices were checked on{" "}
-          {checkedOn}. Monthly totals use full precision before rounding to cents.
+          {checkedOn}. We round each task and the combined bill separately, so adding the displayed
+          amounts can differ from the total by a cent or two.
         </p>
       </section>
     </div>

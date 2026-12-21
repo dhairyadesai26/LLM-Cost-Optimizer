@@ -37,6 +37,8 @@ test("review two example workloads and return from the detailed report", async (
   await page.getByRole("button", { name: "View full report" }).click();
   await expect(page.getByRole("heading", { name: "Savings report" })).toBeVisible();
   await expect(page.getByText("$25,841.40", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("article").first()).toContainText("another $145.67");
+  await expect(page.getByRole("article").last()).toContainText("another $1.24");
   await checkPage(page, "report");
   await page.getByRole("button", { name: "Edit workloads" }).click();
   await expect(page.getByLabel("Requests per month")).toHaveValue("40000");

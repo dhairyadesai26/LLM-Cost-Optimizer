@@ -36,6 +36,13 @@ function cents(value: number) {
 }
 const money = (value: number) => cents(value) / 100;
 
+// Quote a single task or the whole plan at full precision. Adding rounded
+// discounts for small tasks can give a different answer from one contract.
+function commitment(optimized: number) {
+  const extra = cents(optimized * 0.2);
+  return { cost: (cents(optimized) - extra) / 100, extraSavings: extra / 100 };
+}
+
 function price(line: WorkloadLine, model: Model, requests: number, options: Settings) {
   // Rates are USD per million tokens. DeepSeek off-peak traffic pays half.
   const factor = model.offPeak ? 0.5 + options.peakPercent / 200 : 1;
@@ -170,7 +177,6 @@ export function estimate(
   const current = total((row) => row.current);
   const optimized = total((row) => row.optimized);
   const monthlySavings = (cents(current) - cents(optimized)) / 100;
-  const extraSavings = cents(optimized * 0.2);
   const followUp: "price-alert" | "call" | "save" =
     monthlySavings < 50 ? "price-alert" : monthlySavings > 1000 ? "call" : "save";
   return {
@@ -179,7 +185,7 @@ export function estimate(
     optimized: money(optimized),
     monthlySavings,
     annualSavings: money(monthlySavings * 12),
-    commitment: { cost: (cents(optimized) - extraSavings) / 100, extraSavings: extraSavings / 100 },
+    commitment: commitment(optimized),
     followUp,
     savings: breakdown(current, optimized, {
       switchModel: total((row) => row.savings.switchModel),
@@ -191,6 +197,7 @@ export function estimate(
       ...row,
       current: money(row.current),
       optimized: money(row.optimized),
+      commitment: commitment(row.optimized),
       savings: breakdown(row.current, row.optimized, row.savings),
     })),
   };

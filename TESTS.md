@@ -52,6 +52,7 @@ The models in this file have made-up prices so the answers are easy to check by 
 15. Add small charges before rounding to cents.
 16. Reject unknown models and impossible cache hit rates.
 17. Round a final bill of $1.575 to $1.58 and check that the chart and headline agree to the cent.
+18. Quote the optional 20% discount on each remaining bill. Check the combined quote uses full precision even for tasks that cost less than two cents.
 
 ## tests/catalog.test.ts
 
@@ -91,7 +92,7 @@ Run `node --test tests/lead-api.test.ts`. These tests use simulated storage and 
 Run `npx playwright install chromium --only-shell` once. Then run `npm run build` and `npm run test:browser`. Playwright starts the production app on port 3030. Each test runs at desktop and phone widths.
 
 1. Clear the example, enter part of a new workload, reload and complete the form. Verify the $30 bill has no sample traffic.
-2. Check both example tasks, monthly savings, annual savings and the return to editing. Scan the form and report with axe and check for horizontal overflow.
+2. Check both example tasks, their separate contract discounts, monthly and annual savings and the return to editing. Scan the form and report with axe and check for horizontal overflow.
 3. Leave a required field empty and check that the report stays closed. Edit the request count, switch provider, reload, add a workload and remove it.
 4. Try a workload that costs $0.20 with no cheaper option. Check the equal bills, the visible ribbon between them and the message in the report.
 

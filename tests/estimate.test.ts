@@ -157,6 +157,27 @@ test("a voluntary 20% deal cannot turn an efficient setup into a savings lead", 
   assert.equal(report.followUp, "price-alert");
 });
 
+test("each task has a separate 20% quote on its remaining bill, outside headline savings", () => {
+  const rows = [repeated, { ...line, task: "agent" as const }];
+  const report = estimate(rows, [current, { ...other, cache, batch: "stack" }]);
+  // Chat falls to $499.50. The agent must stay on its $1,600 model.
+  assert.deepEqual(
+    report.lines.map((row) => row.commitment),
+    [
+      { cost: 399.6, extraSavings: 99.9 },
+      { cost: 1280, extraSavings: 320 },
+    ],
+  );
+  assert.deepEqual(report.commitment, { cost: 1679.6, extraSavings: 419.9 });
+  assert.equal(report.monthlySavings, 1100.5);
+  // At $0.016 each, two tasks combined earn one cent even though neither
+  // earns a full cent on its own. Never sum the rounded task quotes.
+  const tiny = { ...line, requests: 1 };
+  const combined = estimate([tiny, tiny], [current]);
+  assert.equal(combined.lines[0]?.commitment.extraSavings, 0);
+  assert.deepEqual(combined.commitment, { cost: 0.02, extraSavings: 0.01 });
+});
+
 test("applies the two lead thresholds strictly", () => {
   for (const [requests, followUp] of [
     [6249, "price-alert"],
