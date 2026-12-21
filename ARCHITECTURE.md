@@ -29,6 +29,12 @@ flowchart TD
     O -->|Saved request ID| P[Resend emails the link]
 ```
 
+## Before asking for details
+
+Opening the description panel or email dialog checks the matching route with a GET request. The server only reports whether the service is configured. It makes no database or provider call. The browser waits up to three seconds and checks again the next time the panel opens.
+
+If the service is off or the check fails, the app keeps the input fields hidden. A visitor can review the same two example tasks as on the home page or copy a report link. A successful check cannot guarantee a provider will respond. The server checks the settings again on every POST.
+
 ## From plain English to a draft
 
 1. The browser sends only the description to `POST /api/intake`. The server accepts up to 1,500 characters and counts the bytes as they arrive. A request over 8,192 bytes stops before it can use the budget.
@@ -43,7 +49,7 @@ flowchart TD
 2. React keeps the current draft in the browser. Local storage keeps it across reloads, even when a number is missing. Zod checks the finished rows against the catalog and the allowed ranges. One invalid row stops the whole estimate so the total cannot silently leave out a task.
 3. For each row, the engine multiplies monthly requests by the cost of the input and output tokens. It checks the quality target for that task, then prices each eligible model with its own discounts. It compares a full switch with keeping the current model and moving just the easy requests.
 4. Only the winning plan contributes to the total. The engine applies caching before batch pricing where both can apply. If they cannot combine on a request, it compares separate batches with caching alone. The chart uses the difference between each pair of rounded bills. That keeps half cents from making the bars disagree with the total.
-5. The report shows the best three full-model options, the chosen plan and any savings from splitting traffic. The optional 20% Meterline agreement stays separate. A person can see the estimate before deciding whether to share it.
+5. The report shows the best three full-model options, the chosen plan and any savings from splitting traffic. The optional Meterline agreement takes 20% off the remaining cost of each task. The combined quote uses the unrounded total. This keeps small fractions of a cent from adding up to a different discount. Neither quote changes the headline saving.
 
 ## What a link reveals
 
@@ -67,7 +73,7 @@ The server waits up to 5.5 seconds for Resend. It sends the same [idempotency ke
 
 - **Next.js and React** let the form respond to edits immediately. The server can also send a complete public page to a link preview bot. The browser loads the detailed report and sharing controls when a visitor opens the report.
 - **TypeScript and Zod** let the browser and server share a calculation. TypeScript catches mistakes in the code. Zod checks actual input, including saved drafts and links that someone may have changed.
-- **Vercel, Neon and Resend** are the planned services. Vercel can run the page and server routes together. Postgres can check and reserve a shared budget in one operation. Resend can deliver the link without putting a mail key in the browser.
+- **Vercel** serves the page and server routes together. The database rules run against PostgreSQL 16 in GitHub Actions. Neon can enforce the shared budget in one operation. Resend can deliver the link while the mail key stays on the server. The live site has no Neon connection yet. AI and email remain off.
 
 ## How the database limits work
 

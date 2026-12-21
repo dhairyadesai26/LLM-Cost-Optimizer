@@ -6,13 +6,13 @@ InferWise helps engineers and founders check what they spend on language models.
 
 [Open InferWise](https://inferwise.vercel.app/) · [Watch the 73-second demo](https://inferwise.vercel.app/demo.mp4) · [Download the MP4](https://raw.githubusercontent.com/dhairyadesai26/LLM-Cost-Optimizer/main/public/demo.mp4)
 
-The live calculator and shared reports work without an account. AI and email are currently switched off. The video shows the local app with example workloads and a simulated AI response. No real messages were sent.
+The live calculator and shared reports work without an account. AI and email are currently off. You can still review an example and copy a report link. The video shows an earlier local build with a simulated AI reply. No real messages were sent.
 
 See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md), [AI prompt and limits](PROMPTS.md) and [how the app works](ARCHITECTURE.md).
 
 ## Screenshots
 
-The example combines 40,000 chats with 200,000 ticket labels a month. At the rates checked on December 21, the estimated bill falls from $2,888 to $734.55. Try setting the cache hit rate to zero to see how much depends on repeated input.
+The example combines 40,000 chats with 200,000 ticket labels a month. At the rates checked on December 21, the estimated bill falls from $2,888 to $734.55. Try setting the cache hit rate to zero to see how much depends on repeated input. The optional Meterline discount is shown for each task and the whole bill. It stays out of the $2,153.45 monthly saving.
 
 ![Monthly cost and savings for two example workloads](docs/screenshots/calculator.png)
 
@@ -27,9 +27,9 @@ The example combines 40,000 chats with 200,000 ticket labels a month. At the rat
 
 ## Describe your workload
 
-With AI enabled, open **Describe your workload**, write a few sentences and choose **Review suggestions**. Leave out keys and private details. OpenAI receives the description. Look for the **Inferred** labels, correct any estimates, then choose **Calculate costs**. Cancel to keep your original draft.
+On the live site, open **Describe your workload** and choose **Review offline sample**. Both tasks are filled in ahead of time. Look for the **Inferred** labels, correct any estimates, then choose **Calculate costs**. Cancel to keep your original draft.
 
-The screenshot shows a sample reply from a local test. The calculator also works with AI switched off.
+With AI enabled, you can enter a description and choose **Review suggestions**. OpenAI receives that text. Leave out keys and private details. The screenshot shows a simulated reply from a local test.
 
 ![Reviewing the estimated input length and quality requirement before calculating](docs/screenshots/review.png)
 
@@ -39,15 +39,15 @@ Choose **View full report**, then **Share report** and **Copy link**. Open the l
 
 Anyone with the link can see the models, usage, settings and costs. The URL contains the inputs in a compact, readable format. It leaves out names, emails and prompts. Only share figures you are comfortable making public. Links cannot be revoked individually, and estimates can change when prices change.
 
-Here is the preview for the two example workloads.
+[Open the public example report](https://inferwise.vercel.app/r/v1_WyIzYmJkNWI3OWU0YmYwOWU3Y2I0ZGFkYWIiLDgwLDIwLDEwMCxbWzAsNDAwMDAsNjAwMCw0NTAsMCwyLDcwLDIwXSxbNCwyMDAwMDAsNTAwLDI0LDEsMSwwLDEwMF1dXQ) to see both workloads. Here is the preview people see when you share it.
 
 <img src="docs/screenshots/preview.png" width="600" alt="Example link preview showing an estimated $2,153.45 in monthly savings">
 
 ## Keep a copy by email
 
-Choose **Email report** after seeing the results. Only an email address is required. The server keeps contact details separate from the public page. If email is unavailable, copy the link instead.
+Choose **Email report** after seeing the results. When email is off, you get a link to copy. The app asks for no contact details.
 
-Above $1,000 in monthly savings you can request a call. Below $50 you can sign up for price alerts. The app records these requests. Booking a meeting and monitoring future prices are separate steps.
+With email enabled, only an email address is required. Above $1,000 in monthly savings you can request a call. Below $50 you can sign up for price alerts. The server keeps these choices and contact details private. Booking a meeting and monitoring future prices are separate steps. The screenshot shows the form in a local test.
 
 <img src="docs/screenshots/email.png" width="320" alt="Optional work details and a call request on a phone">
 
@@ -96,8 +96,8 @@ The server allows three report requests per IP in ten minutes. It saves each req
 
 ## Decisions
 
-1. **Show a worked example.** A visitor can see what the report answers before looking up token counts. One click clears both tasks.
-2. **Keep the math in TypeScript.** The same inputs always give the same estimate for a given price list. A model never decides what somebody will pay.
-3. **Compare whole bills.** A cheap input rate can hide expensive output. The ranking uses both, plus discounts that apply to the new model.
-4. **Show a split as an alternative.** A team may want to move just the easy requests first. Counting those savings again after a full switch would make the total too high.
-5. **Keep the contract separate.** The headline shows what a team could save without signing anything. The optional Meterline estimate takes another 20% off the remaining bill.
+1. **Start with a worked example.** A blank form asks a visitor to find token counts before they know what they will get. Two sample tasks show the answer straight away. One click clears both so the example stays out of their own bill.
+2. **Keep the math in TypeScript.** A person can check each amount against a price list. The cost of this choice is keeping that list up to date. AI only suggests inputs and the visitor gets to correct them.
+3. **Compare whole bills.** A cheap input rate can hide expensive output. Pricing every candidate with its own cache and batch rules takes more work, but it can change which model wins.
+4. **Count one plan per task.** Moving just the easy requests is a useful first step for a cautious team. The report compares that with a full switch. Adding both savings would count some requests twice.
+5. **Keep the contract separate.** Including the 20% discount would make the headline larger, but a team may never sign a contract. Show the extra saving on the remaining bill so they can decide whether the commitment is worth it.
