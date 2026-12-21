@@ -72,9 +72,11 @@ The December 20 entry was added on December 21. A missing commit alone cannot te
 
 ## Release note — 2026-12-21
 
-- Published [InferWise](https://inferwise.vercel.app/) on Vercel and recorded a [73-second demo](public/demo.mp4). The demo uses an offline sample for the AI review. Rechecked the rates for all 18 catalog entries.
+- Published [InferWise](https://inferwise.vercel.app/) on Vercel and rechecked the rates for all 18 catalog entries. Recorded a [73-second demo](https://inferwise.vercel.app/demo.mp4) with a simulated AI reply. Checked that it plays and can skip ahead. The video on Vercel matches the file in Git.
 - Finished the email request flow and tested it with simulated Resend replies. The server checks the savings, saves the request in Postgres and reuses the delivery ID on a retry. A call request and a price alert each need a separate choice.
 - An offline test caught a model name hidden inside a longer phrase. “GPT-6.2 Sol-class” used to pass as an exact match. The prompt and server now treat that description as uncertain.
-- Ran 50 unit tests, 9 PostgreSQL tests in GitHub Actions and 34 desktop and phone checks. The signed-out home page, shared report, social image and both missing-link cases passed. A fresh browser showed the same $2,153.45 monthly saving at 375 and 1,440 pixels.
-- Two mobile Lighthouse runs on the public site scored 96 and 89 for performance. Both scored 100 for accessibility and 100 for best practices.
+- Added a separate Meterline quote for each task. The two examples would save another $145.67 and $1.24 a month. The combined quote uses the full bill before rounding. The headline leaves out this optional deal.
+- The app now checks whether AI and email are on before it asks for details. With AI off, visitors can review two sample tasks. A test caught a different model in the sample and the home form. Both now use the same example. With email off, visitors can copy a link without entering an address.
+- Passed 51 unit tests, 9 PostgreSQL tests in GitHub Actions and 44 desktop and phone checks. The signed-out home page, shared report, social image and both missing-link cases passed. A fresh browser showed the same $2,153.45 monthly saving at 375 and 1,440 pixels. The public preview matched the image in the README.
+- Mobile Lighthouse on the final public build scored 95 for performance, 100 for accessibility and 100 for best practices. Earlier public builds scored 96 and 89 for performance.
 - The manual calculator and sharing work on the public site. AI and email are off. Live provider calls, personal ratings and real interview notes remain open. Git has commits on December 17, 18, 19 and 21. Only the first three dates fall in the six-day build log.

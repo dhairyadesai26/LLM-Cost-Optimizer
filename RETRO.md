@@ -8,11 +8,11 @@ A small example helped separate the price calculation from the display. In [the 
 
 The fix was to keep full precision while comparing plans. Then the calculator works back from the final bill and rounds each intermediate bill to cents. The batch bar becomes $3.15 minus $1.58, or $1.57. Every bar now connects two amounts a person can check. The small test makes the reason for that choice clear even after prices change.
 
-## 2. Changing when the app creates a link
+## 2. Letting the report open even if sharing fails
 
-At first the app created a public link as part of opening the report. That seemed convenient. Each report needs its own URL, so why wait? The problem showed up when a browser test made the random number generator unavailable. It broke a feature that needed no random numbers at all. Someone who had already filled out the whole form could lose access to their results.
+At first the app required a public link before it would show a report. That seemed convenient. Each report needs its own URL, so the code used the link to decide when to show the results. The problem showed up when a browser test made the random number generator unavailable. Someone who had already filled out the whole form could lose access to their results even though the calculation needed no random numbers.
 
-The change was to let the calculator finish and show its results first. The detailed report now tries to create a token when it opens. If that step fails, the report still shows the costs and the visitor can go back to editing. The [browser test](e2e/sharing.spec.ts) checks both actions. Sharing and emailing need a usable link, so those actions stay unavailable in that case.
+The report now opens as soon as a visitor asks to see a valid estimate. It still tries to create a link when it opens. If that step fails, the report shows the costs and the visitor can go back to editing. The [browser test](e2e/sharing.spec.ts) checks both actions. Sharing and emailing need a usable link, so those actions stay unavailable in that case.
 
 There is a trade-off. Two visits to the same draft can produce different links. The useful part is that an earlier link keeps the inputs that a teammate saw. That makes it possible to change an assumption and compare both versions. The prices can still change. A dated quote would need a saved price list as well.
 
