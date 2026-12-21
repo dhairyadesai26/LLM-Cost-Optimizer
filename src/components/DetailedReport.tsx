@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Report } from "../domain/estimate";
 import { encodeReport } from "../domain/share";
 import type { WorkloadLine } from "../domain/workload";
+import { LeadForm } from "./LeadForm";
 import { ReportView } from "./Report";
 import { ShareReport } from "./ShareReport";
 
@@ -21,9 +22,8 @@ export default function DetailedReport({ lines, report, onEdit }: Props) {
       lines={lines}
       report={report}
       onEdit={onEdit}
-      share={
-        token ? <ShareReport token={token} /> : <p>Sharing is unavailable for this report.</p>
-      }
+      contact={token && <LeadForm token={token} followUp={report.followUp} />}
+      share={token ? <ShareReport token={token} /> : <p>Sharing is unavailable for this report.</p>}
     />
   );
 }

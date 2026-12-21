@@ -82,7 +82,7 @@ function SavingsChart({ savings }: { savings: Report["savings"] }) {
   );
 }
 
-function Commitment({ report }: { report: Report }) {
+function Commitment({ report, contact }: { report: Report; contact?: ReactNode }) {
   const { commitment, monthlySavings, followUp } = report;
   const tiny = followUp === "price-alert";
   return (
@@ -109,6 +109,7 @@ function Commitment({ report }: { report: Report }) {
         Committing to capacity would save another {dollars(commitment.extraSavings)} a month. The
         totals above exclude this offer.
       </p>
+      {contact}
     </aside>
   );
 }
@@ -219,9 +220,10 @@ type ReportProps = {
   report: Report;
   onEdit?: () => void;
   share?: ReactNode;
+  contact?: ReactNode;
 };
 
-export function ReportView({ lines, report, onEdit, share }: ReportProps) {
+export function ReportView({ lines, report, onEdit, share, contact }: ReportProps) {
   const { scenario } = report;
   return (
     <div className={styles.report}>
@@ -243,7 +245,7 @@ export function ReportView({ lines, report, onEdit, share }: ReportProps) {
       <Totals report={report} />
       <div className={styles.breakdown}>
         <SavingsChart savings={report.savings} />
-        <Commitment report={report} />
+        <Commitment report={report} contact={contact} />
       </div>
       <h2 className={styles.sectionTitle}>
         <TrendingDown size={23} aria-hidden="true" /> Workload breakdown
