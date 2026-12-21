@@ -151,6 +151,15 @@
   color: #075649;
 }
 
+.offline p {
+  margin: 12px 0;
+  color: var(--muted);
+}
+
+.offline strong {
+  color: var(--ink);
+}
+
 .failure {
   background: #fdf3ee;
   color: #923418;

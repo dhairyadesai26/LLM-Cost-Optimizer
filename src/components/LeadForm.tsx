@@ -1,8 +1,9 @@
-import { ChevronDown, Mail, X } from "lucide-react";
+import { ChevronDown, Copy, Mail, X } from "lucide-react";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import type { Report } from "../domain/estimate";
 import { spendBands } from "../domain/lead";
 import styles from "./lead.module.css";
+import { useService } from "./useService";
 
 const offers = {
   call: {
@@ -40,6 +41,42 @@ function message(code: unknown) {
 
 type Props = { token: string; followUp: Report["followUp"] };
 
+function ReportLink({ token }: { token: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState("");
+  const link = new URL(`/r/${token}`, window.location.origin).href;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice("Link copied.");
+    } catch {
+      input.current?.focus();
+      input.current?.select();
+      setNotice("Copy the selected link from the text field.");
+    }
+  }
+
+  return (
+    <>
+      <label>
+        Copy report link
+        <input
+          ref={input}
+          readOnly
+          value={link}
+          onFocus={(e) => e.currentTarget.select()}
+          onClick={(e) => e.currentTarget.select()}
+        />
+      </label>
+      <button type="button" className={styles.send} onClick={copy}>
+        <Copy size={17} aria-hidden="true" /> Copy link
+      </button>
+      {notice && <p role="status">{notice}</p>}
+    </>
+  );
+}
+
 export function LeadForm({ token, followUp }: Props) {
   const offer = followUp === "save" ? null : offers[followUp];
   const modal = useRef<HTMLDialogElement>(null);
@@ -47,6 +84,7 @@ export function LeadForm({ token, followUp }: Props) {
   const [optIn, setOptIn] = useState(false);
   const [status, setStatus] = useState<"closed" | "ready" | "sending" | "accepted">("closed");
   const [error, setError] = useState("");
+  const service = useService("leads", status !== "closed");
   const sending = status === "sending";
 
   useEffect(() => () => request.current?.abort(), []);
@@ -128,7 +166,11 @@ export function LeadForm({ token, followUp }: Props) {
       )}
       <dialog className={styles.modal} ref={modal} onClose={close} aria-labelledby="email-title">
         <div className={styles.title}>
-          <h2 id="email-title">Email your report</h2>
+          <h2 id="email-title">
+            {service === "disabled" || service === "unknown"
+              ? "Keep your report"
+              : "Email your report"}
+          </h2>
           <button type="button" aria-label="Close" onClick={() => modal.current?.close()}>
             <X size={19} aria-hidden="true" />
           </button>
@@ -137,89 +179,96 @@ export function LeadForm({ token, followUp }: Props) {
           <div role="status" className={styles.success}>
             Your report email is queued. {optIn && offer?.saved}
           </div>
+        ) : status === "closed" ? null : service === "checking" ? (
+          <p role="status">Checking email availability…</p>
+        ) : service !== "enabled" ? (
+          <div className={styles.offline}>
+            <p role="status">
+              <strong>
+                {service === "disabled"
+                  ? "Email is switched off."
+                  : "We couldn’t check email availability."}
+              </strong>{" "}
+              {optIn && followUp === "call"
+                ? "No call was requested."
+                : optIn && followUp === "price-alert"
+                  ? "You haven’t signed up for alerts."
+                  : "Copy the public link to save your report."}
+            </p>
+            <p>
+              Anyone with the link can see your models, usage and costs. The link contains no
+              contact details.
+            </p>
+            <ReportLink token={token} />
+          </div>
         ) : (
-          status !== "closed" && (
-            <form method="post" onSubmit={submit}>
-              <p id="email-privacy">
-                We save your details with this request. Anyone with the link can see your usage and
-                costs. Your contact details stay private.
-              </p>
-              <fieldset disabled={sending}>
-                <label>
-                  Email address
-                  <input
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    required
-                    maxLength={254}
-                    aria-describedby="email-privacy"
-                  />
-                </label>
-                <details>
-                  <summary>
-                    Work details (optional) <ChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <div className={styles.work}>
-                    <label>
-                      Company name
-                      <input
-                        type="text"
-                        name="company"
-                        autoComplete="organization"
-                        maxLength={100}
-                      />
-                    </label>
-                    <label>
-                      Role
-                      <input
-                        type="text"
-                        name="role"
-                        autoComplete="organization-title"
-                        maxLength={80}
-                      />
-                    </label>
-                    <label>
-                      Monthly LLM spend
-                      <select name="spendBand">
-                        <option value="">Prefer not to say</option>
-                        {spendBands.map((band) => (
-                          <option key={band}>{band}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </details>
-                {offer && (
-                  <label className={styles.optIn}>
-                    <input
-                      type="checkbox"
-                      checked={optIn}
-                      onChange={(e) => setOptIn(e.target.checked)}
-                    />
-                    {offer.consent}
-                  </label>
-                )}
-                <button type="submit" className={styles.send}>
-                  {sending ? "Sending…" : optIn && offer ? offer.submit : "Send report"}
-                </button>
-              </fieldset>
-              {error && (
-                <div className={styles.failure}>
-                  <div role="alert">{error}</div>
+          <form method="post" onSubmit={submit}>
+            <p id="email-privacy">
+              We save your details with this request. Anyone with the link can see your usage and
+              costs. Your contact details stay private.
+            </p>
+            <fieldset disabled={sending}>
+              <label>
+                Email address
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                  aria-describedby="email-privacy"
+                />
+              </label>
+              <details>
+                <summary>
+                  Work details (optional) <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className={styles.work}>
                   <label>
-                    Copy report link
+                    Company name
+                    <input type="text" name="company" autoComplete="organization" maxLength={100} />
+                  </label>
+                  <label>
+                    Role
                     <input
-                      readOnly
-                      value={new URL(`/r/${token}`, window.location.origin).href}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onClick={(e) => e.currentTarget.select()}
+                      type="text"
+                      name="role"
+                      autoComplete="organization-title"
+                      maxLength={80}
                     />
+                  </label>
+                  <label>
+                    Monthly LLM spend
+                    <select name="spendBand">
+                      <option value="">Prefer not to say</option>
+                      {spendBands.map((band) => (
+                        <option key={band}>{band}</option>
+                      ))}
+                    </select>
                   </label>
                 </div>
+              </details>
+              {offer && (
+                <label className={styles.optIn}>
+                  <input
+                    type="checkbox"
+                    checked={optIn}
+                    onChange={(e) => setOptIn(e.target.checked)}
+                  />
+                  {offer.consent}
+                </label>
               )}
-            </form>
-          )
+              <button type="submit" className={styles.send}>
+                {sending ? "Sending…" : optIn && offer ? offer.submit : "Send report"}
+              </button>
+            </fieldset>
+            {error && (
+              <div className={styles.failure}>
+                <div role="alert">{error}</div>
+                <ReportLink token={token} />
+              </div>
+            )}
+          </form>
         )}
       </dialog>
     </div>

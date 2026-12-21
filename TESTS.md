@@ -100,24 +100,33 @@ The browser tests catch some accessibility issues. The deployed site also needs 
 
 CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md). To run the same browser locally, set `CHROME_CHANNEL=chrome` if Chrome is installed. You can then skip the Chromium download.
 
+## e2e/availability.spec.ts
+
+Use the same browser command. Each check runs at both screen sizes.
+
+1. Check that each service returns only its on or off setting and that browsers cannot cache the answer.
+2. Simulate a failed check and an invalid response. Keep the text and email fields hidden. Reopen the panel to check again.
+
 ## e2e/intake.spec.ts
 
 Run `npm run build` and `npm run test:browser`. Playwright starts its own server with AI switched off. It supplies sample responses for the review tests. These checks run at both screen sizes.
 
 1. Call the local route with AI off. It must return only a disabled message and tell the browser not to cache it.
-2. Review one task without showing a price. Check the labels, field alignment, screen width and accessibility with axe. Keep blank and invalid edits across reloads. Correct the input to 2,000 tokens, confirm and check the $50 bill. Verify that the description stays out of browser storage and the report.
-3. Start with 5,555 requests. Cancel a two-task review and check that the original number survives a reload.
-4. Simulate invalid data, AI switched off, both limits, a timeout and an outage. Each should explain the problem and leave the manual form and report usable.
+2. When AI is off, try the editable sample. Cancel to keep the original draft. Reopen it and confirm the same $2,153.45 saving as the home page. No description should be sent.
+3. Review one task without showing a price. Check the labels, field alignment, screen width and accessibility with axe. Keep blank and invalid edits across reloads. Correct the input to 2,000 tokens, confirm and check the $50 bill. Verify that the description stays out of browser storage and the report.
+4. Start with 5,555 requests. Cancel a two-task review and check that the original number survives a reload.
+5. Simulate invalid data, AI switched off, both limits, a timeout and an outage. Each should explain the problem and leave the manual form and report usable.
 
 ## e2e/lead.spec.ts
 
 Run `npm run build` and `npm run test:browser`. The server has email switched off. The form tests intercept requests locally and run at both screen sizes.
 
 1. Check that the disabled route returns a private error.
-2. Request just the report. Check that personal data stays out of the link, browser storage and public page.
-3. Check the call option, optional work details, accessible labels, screen width, invalid addresses and the exact request sent after a valid entry.
-4. Sign up for a price alert on a small bill without offering a sales call.
-5. On a middle-sized saving, only offer the report. Keep the link available after errors and allow a return to editing.
+2. With email off, check that a call request shows a copyable link and asks for no contact details. Compare it with the link in the sharing dialog.
+3. Request just the report. Check that personal data stays out of the link, browser storage and public page.
+4. Check the call option, optional work details, accessible labels, screen width, invalid addresses and the exact request sent after a valid entry.
+5. Sign up for a price alert on a small bill without offering a sales call.
+6. On a middle-sized saving, only offer the report. Keep the link available after errors and allow a return to editing.
 
 ## e2e/sharing.spec.ts
 

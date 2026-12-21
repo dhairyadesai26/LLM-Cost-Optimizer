@@ -10,7 +10,41 @@ test("email disabled returns a private error without saving a lead", async ({ re
   expect(await res.json()).toEqual({ error: "disabled" });
 });
 
+test("with email off a call request offers only the public link and collects no details", async ({
+  page,
+}, info) => {
+  const methods: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/leads") methods.push(req.method());
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "View full report" }).click();
+  const call = page.getByRole("button", { name: "Request a call", exact: true });
+  await expect(call).toBeVisible();
+  expect(methods).toEqual([]);
+  await call.click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText(/Email is switched off/);
+  await expect(modal).toContainText(/Anyone with the link/);
+  await expect(modal.locator("form, input:not([readonly]), select")).toHaveCount(0);
+  const link = modal.getByLabel("Copy report link");
+  await expect(link).toHaveAttribute("readonly", "");
+  await expect(link).toHaveValue(/^http:\/\/127\.0\.0\.1:3030\/r\/v1_[a-zA-Z0-9_-]+$/);
+  expect(await modal.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath("email-off.png") });
+  const saved = await link.inputValue();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Share report" }).click();
+  await expect(page.getByLabel("Report link", { exact: true })).toHaveValue(saved);
+  expect(methods).toEqual(["GET"]);
+});
+
 async function openReport(page: Page, action = "Email report") {
+  await page.route("**/api/leads", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: { enabled: true } })
+      : route.fallback(),
+  );
   await page.getByRole("button", { name: "View full report" }).click();
   await page.getByRole("button", { name: action, exact: true }).click({ timeout: 4000 });
   return page.getByRole("dialog", { name: "Email your report" });

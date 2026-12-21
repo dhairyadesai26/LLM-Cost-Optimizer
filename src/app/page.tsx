@@ -216,6 +216,7 @@ export default function Page() {
             <div className="workspace">
               <section className="workloads" aria-label="Workload editor">
                 <Intake
+                  sample={example}
                   onReview={(rows) => {
                     setReview(rows);
                     switchView(false);
@@ -327,8 +328,9 @@ export default function Page() {
       <dialog ref={dialog} aria-labelledby="help">
         <h2 id="help">How it works</h2>
         <p>
-          Describe your workload to let AI suggest values, or enter them by hand. Check the AI
-          suggestions before you calculate. The form saves only the numbers and choices.
+          Enter your own figures or open “Describe your workload”. When AI is available, it suggests
+          values from your description. When it’s off, you can try an editable sample. Check the
+          estimates before you calculate.
         </p>
         <p>
           Start with one task per workload. Use monthly requests and the average billed tokens per

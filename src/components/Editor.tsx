@@ -54,7 +54,7 @@ export function Slider({
         max={max}
         value={value}
         aria-label={label}
-        aria-description={inferred ? "Inferred by AI" : undefined}
+        aria-description={inferred ? "Inferred estimate" : undefined}
         aria-valuetext={`${value}%`}
         style={{ backgroundSize: `${(value / max) * 100}% 100%` }}
         onChange={(e) => change(e.target.valueAsNumber)}
@@ -86,7 +86,7 @@ function Count({
       <input
         type="number"
         aria-label={label}
-        aria-description={inferred ? "Inferred by AI" : undefined}
+        aria-description={inferred ? "Inferred estimate" : undefined}
         inputMode="numeric"
         min={min}
         max={max}
@@ -125,7 +125,7 @@ function Select({
         <select
           value={value}
           aria-label={label}
-          aria-description={inferred ? "Inferred by AI" : undefined}
+          aria-description={inferred ? "Inferred estimate" : undefined}
           onChange={(e) => change(e.target.value)}
         >
           {choices.map(([id, name]) => (

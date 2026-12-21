@@ -5,11 +5,12 @@ import { type Intake as IntakeData, intakeSchema, MAX_DESCRIPTION } from "../dom
 import { draftCount, type WorkloadLine } from "../domain/workload";
 import { Editor, taskLabels } from "./Editor";
 import styles from "./intake.module.css";
+import { useService } from "./useService";
 
 export type Suggestions = IntakeData["lines"];
 const reviewKey = "inferwise:review:v1";
 const example =
-  "We use GPT-6.2 Sol for 40,000 support chats a month with a long shared prompt. Every night we also classify tickets on Claude Sonnet 5.5, about 200,000 tickets a month.";
+  "We use GPT-6.3 Astra for 40,000 support chats a month with a long shared prompt. Every night we also classify tickets on Claude Sonnet 5.5, about 200,000 tickets a month.";
 
 function failureMessage(code: unknown) {
   switch (code) {
@@ -32,7 +33,15 @@ function failureMessage(code: unknown) {
   }
 }
 
-export function Intake({ onReview }: { onReview: (lines: Suggestions) => void }) {
+export function Intake({
+  sample,
+  onReview,
+}: {
+  sample: WorkloadLine[];
+  onReview: (lines: Suggestions) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const service = useService("intake", expanded);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,6 +53,15 @@ export function Intake({ onReview }: { onReview: (lines: Suggestions) => void })
   }, []);
 
   useEffect(() => cancel, [cancel]);
+
+  function reviewSample() {
+    onReview(
+      sample.map((line) => ({
+        ...line,
+        inferred: ["inputTokens", "outputTokens", "quality", "prefixPercent", "batchPercent"],
+      })),
+    );
+  }
 
   async function suggest() {
     if (request.current || !description.trim()) return;
@@ -85,6 +103,7 @@ export function Intake({ onReview }: { onReview: (lines: Suggestions) => void })
     <details
       className={styles.intake}
       onToggle={(e) => {
+        setExpanded(e.currentTarget.open);
         if (!e.currentTarget.open) {
           cancel();
           setBusy(false);
@@ -93,58 +112,85 @@ export function Intake({ onReview }: { onReview: (lines: Suggestions) => void })
     >
       <summary>
         <strong>Describe your workload</strong>
-        <span>Let AI fill in the form</span>
+        <span>AI suggestions or a sample</span>
         <ChevronDown aria-hidden="true" size={18} />
       </summary>
       <div className={styles.description}>
-        <div className={styles.controls}>
-          <label htmlFor="description">Workload description</label>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setDescription(description ? "" : example);
-              setError("");
-            }}
-          >
-            {description ? "Clear" : "Use example"}
-          </button>
-        </div>
-        <textarea
-          id="description"
-          value={description}
-          onChange={(e) => {
-            setDescription(e.target.value);
-            setError("");
-          }}
-          placeholder="We run 40,000 support chats a month on GPT-6.2 Sol. Most replies are about 100 words."
-          maxLength={MAX_DESCRIPTION}
-          rows={4}
-          disabled={busy}
-          autoComplete="off"
-          aria-describedby="privacy"
-        />
-        <p id="privacy">
-          OpenAI will receive this description. Leave out keys and private details. Your estimate
-          stays the same until you confirm the suggested values.
-        </p>
-        <div className={styles.controls}>
-          <span>
-            {description.length} / {MAX_DESCRIPTION}
-          </span>
-          <button
-            type="button"
-            className={styles.submit}
-            onClick={suggest}
-            disabled={busy || !description.trim()}
-          >
-            {busy ? "Reading…" : "Review suggestions"}
-          </button>
-        </div>
-        {error && (
-          <p role="alert" className={styles.error}>
-            {error} You can use the manual form below.
-          </p>
+        {!expanded || service === "checking" ? (
+          <p role="status">Checking AI availability…</p>
+        ) : service !== "enabled" ? (
+          <div className={styles.sample}>
+            <p role="status">
+              <strong>
+                {service === "disabled"
+                  ? "AI is switched off."
+                  : "We couldn’t check AI availability."}
+              </strong>{" "}
+              Use the manual form below or try this offline sample.
+            </p>
+            <blockquote>{example}</blockquote>
+            <p>
+              These two tasks are filled in ahead of time. You can edit the estimates before
+              calculating costs.
+            </p>
+            <div className={styles.controls}>
+              <button className={styles.submit} type="button" onClick={reviewSample}>
+                Review offline sample
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className={styles.controls}>
+              <label htmlFor="description">Workload description</label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDescription(description ? "" : example);
+                  setError("");
+                }}
+              >
+                {description ? "Clear" : "Use example"}
+              </button>
+            </div>
+            <textarea
+              id="description"
+              value={description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setError("");
+              }}
+              placeholder="We run 40,000 support chats a month on GPT-6.2 Sol. Most replies are about 100 words."
+              maxLength={MAX_DESCRIPTION}
+              rows={4}
+              disabled={busy}
+              autoComplete="off"
+              aria-describedby="privacy"
+            />
+            <p id="privacy">
+              OpenAI will receive this description. Leave out keys and private details. Your
+              estimate stays the same until you confirm the suggested values.
+            </p>
+            <div className={styles.controls}>
+              <span>
+                {description.length} / {MAX_DESCRIPTION}
+              </span>
+              <button
+                type="button"
+                className={styles.submit}
+                onClick={suggest}
+                disabled={busy || !description.trim()}
+              >
+                {busy ? "Reading…" : "Review suggestions"}
+              </button>
+            </div>
+            {error && (
+              <p role="alert" className={styles.error}>
+                {error} You can use the manual form below.
+              </p>
+            )}
+          </>
         )}
       </div>
     </details>
@@ -213,8 +259,8 @@ export function IntakeReview({
         <div>
           <h1>Review your workloads</h1>
           <p>
-            AI estimated the fields marked “Inferred”. Check each workload and edit anything that
-            looks wrong.
+            Fields marked “Inferred” are estimates. Check each workload and edit anything that looks
+            wrong.
           </p>
         </div>
       </div>

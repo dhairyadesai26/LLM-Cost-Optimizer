@@ -4,11 +4,11 @@ import { database } from "../../../server/database";
 import { emailOrigin, handleLead } from "../../../server/lead-handler";
 import { markAccepted, saveLead } from "../../../server/lead-store";
 import { reserveRequest } from "../../../server/limits";
-import { requestIP } from "../../../server/request";
+import { privateHeaders, requestIP } from "../../../server/request";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+function configuration() {
   const {
     INFERWISE_EMAIL_ENABLED,
     DATABASE_URL,
@@ -27,11 +27,23 @@ export async function POST(request: Request) {
     INFERWISE_EMAIL_ENABLED !== "true" ||
     !DATABASE_URL ||
     !RATE_LIMIT_SECRET ||
+    RATE_LIMIT_SECRET.length < 32 ||
     !RESEND_API_KEY ||
     !from ||
     !origin
   )
-    return handleLead(request, null);
+    return null;
+  return { origin, from, DATABASE_URL, RATE_LIMIT_SECRET, RESEND_API_KEY };
+}
+
+export function GET() {
+  return Response.json({ enabled: configuration() !== null }, { headers: privateHeaders });
+}
+
+export async function POST(request: Request) {
+  const settings = configuration();
+  if (!settings) return handleLead(request, null);
+  const { origin, from, DATABASE_URL, RATE_LIMIT_SECRET, RESEND_API_KEY } = settings;
 
   const db = database(DATABASE_URL);
   const ip = requestIP(request.headers, process.env.VERCEL === "1");

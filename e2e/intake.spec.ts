@@ -21,7 +21,44 @@ test("the production route with AI switched off returns no private data", async 
   expect(await response.json()).toEqual({ error: "disabled" });
 });
 
+test("with AI off the offline sample opens an editable review without a POST", async ({
+  page,
+}, info) => {
+  const methods: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/intake") methods.push(req.method());
+  });
+  await page.goto("/");
+  await page.getByLabel("Requests per month").fill("5555");
+  expect(methods).toEqual([]);
+  await page.getByText("Describe your workload", { exact: true }).click();
+  await expect(page.getByText(/AI is switched off/)).toBeVisible();
+  await expect(page.getByLabel("Workload description")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("offline-sample.png"), fullPage: true });
+  await page.getByRole("button", { name: "Review offline sample" }).click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByLabel("Requests per month").first()).toHaveValue("40000");
+  await expect(page.getByLabel("Requests per month").last()).toHaveValue("200000");
+  const tokens = page.getByLabel("Avg. input tokens").first();
+  await expect(tokens).toHaveAccessibleDescription(/inferred/i);
+  await tokens.fill("2000");
+  await expect(tokens).not.toHaveAccessibleDescription(/inferred/i);
+  await expect(page.getByRole("button", { name: "Calculate costs" })).toBeEnabled();
+  await page.getByRole("button", { name: "Cancel review" }).click();
+  await expect(page.getByLabel("Requests per month")).toHaveValue("5555");
+  await page.getByText("Describe your workload", { exact: true }).click();
+  await page.getByRole("button", { name: "Review offline sample" }).click();
+  await page.getByRole("button", { name: "Calculate costs" }).click();
+  await expect(page.getByText("$2,153.45", { exact: true })).toBeVisible();
+  expect(methods).toEqual(["GET", "GET"]);
+});
+
 async function open(page: Page) {
+  await page.route("**/api/intake", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: { enabled: true } })
+      : route.fallback(),
+  );
   await page.goto("/");
   await page.getByText("Describe your workload", { exact: true }).click({ timeout: 5000 });
   const input = page.getByRole("textbox", { name: "Workload description" });
