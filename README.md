@@ -4,6 +4,10 @@
 
 InferWise helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
 
+[Open InferWise](https://inferwise.vercel.app/) · [Watch the 73-second demo](docs/demo/inferwise.mp4) · [Download the MP4](https://raw.githubusercontent.com/dhairyadesai26/LLM-Cost-Optimizer/main/docs/demo/inferwise.mp4)
+
+The live calculator and shared reports work without an account. AI and email are currently switched off. The video shows the local app with example workloads and a simulated AI response. No real messages were sent.
+
 See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md), [AI prompt and limits](PROMPTS.md) and [how the app works](ARCHITECTURE.md).
 
 ## Screenshots
@@ -39,6 +43,14 @@ Here is the preview for the two example workloads.
 
 <img src="docs/screenshots/preview.png" width="600" alt="Example link preview showing an estimated $2,153.45 in monthly savings">
 
+## Keep a copy by email
+
+Choose **Email report** after seeing the results. Only an email address is required. The server keeps contact details separate from the public page. If email is unavailable, copy the link instead.
+
+Above $1,000 in monthly savings you can request a call. Below $50 you can sign up for price alerts. The app records these requests. Booking a meeting and monitoring future prices are separate steps.
+
+<img src="docs/screenshots/email.png" width="320" alt="Optional work details and a call request on a phone">
+
 ## Quick start
 
 Install Node.js 24 and run these commands from the project folder.
@@ -54,11 +66,11 @@ Run `npm run check` for lint, TypeScript and unit tests. See [the test guide](TE
 
 ### Set up the Postgres limits
 
-The manual form and public links work on their own. AI needs a shared database to check request limits before contacting OpenAI.
+The manual form and public links work on their own. AI and email use Postgres for request limits. Email also needs a private table for report requests.
 
 1. Use an empty Postgres database for InferWise. Copy [the example settings](.env.example) to `.env.local` if you do not already have that file.
 2. Open the Neon project and click **Connect**. Pick the branch and database for this app. Leave **Connection pooling** on and copy the [connection string](https://neon.com/docs/connect/connect-from-any-app). Paste the full value starting with `postgresql://` after `DATABASE_URL=` in `.env.local`. Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
-3. Run `npm run db:setup` once. This creates the counters and the function that checks them. Running it again keeps the current counters.
+3. Run `npm run db:setup` with the same database role that the server will use. This creates the counters, the function that checks them and the private report request table. If you set up the counters earlier, run this again to add the table. It keeps existing entries.
 
 Keep both values on the server. Use the same rate limit secret for every server that shares a budget. Keep them out of Git, screenshots and browser code.
 
@@ -68,10 +80,16 @@ Leave `INFERWISE_AI_ENABLED=false` for free local testing. After setting up Post
 
 Each IP can make five requests per ten minutes. The server reserves $0.30 per attempt against a shared $5 limit. That allows 16 attempts per UTC day across all visitors. [See the calculation](PROMPTS.md#why-reserve-30-cents). If a limit is reached, the service is unavailable or a reply fails validation, use the manual form. The local tests use simulated replies. A live OpenAI call is still unverified.
 
+### Optional report emails
+
+Leave `INFERWISE_EMAIL_ENABLED=false` during local tests. To enable delivery, set `RESEND_API_KEY` and `RESEND_FROM` on the server. Use a plain email address on a [verified Resend domain](https://resend.com/docs/dashboard/domains/introduction). Use `SITE_URL` for the full HTTPS site address or let Vercel supply the production domain. Set `INFERWISE_EMAIL_ENABLED=true` only when you are ready to send real emails.
+
+The server allows three report requests per IP in ten minutes. It saves each request before asking Resend to email the link. If Resend accepts a message, the app says it is queued. Inbox delivery still depends on the mail service.
+
 ### Deploy to Vercel
 
 1. [Import the GitHub repository](https://vercel.com/new) into Vercel. Choose Next.js and the `main` branch. Use the repository root and default build settings. The project uses Node.js 24, matching the tests on GitHub.
-2. For the database features, add `DATABASE_URL` and `RATE_LIMIT_SECRET` under **Environment Variables** for **Production**. To enable paid intake, also set `OPENAI_API_KEY` and `INFERWISE_AI_ENABLED=true` there. Copy only the value of each variable. Vercel cannot read your local `.env.local` file. Leave AI off for previews.
+2. Add `DATABASE_URL` and `RATE_LIMIT_SECRET` under **Environment Variables** for **Production**. Add the settings above for each service you want to use. Copy only the value of each variable. Vercel cannot read your local `.env.local` file. Leave AI and email off for previews.
 3. Keep [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so the app can build full image URLs. Leave `SITE_URL` unset for the standard Vercel domain. For a custom domain, set it to the full public address including `https://`.
 4. Click **Deploy**. If you changed settings on an existing deployment, [redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables) to apply them.
 5. Run `node scripts/check-deployment.ts https://your-public-domain` with the final site address. It checks the app and a shared report without a login. Open a report in a private window as well. A local link only works on the computer running the app.
