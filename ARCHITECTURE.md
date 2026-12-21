@@ -1,6 +1,6 @@
 # How InferWise works
 
-The calculator and shared reports work without an account. Local tests use simulated OpenAI replies. The dotted paths show the planned email feature.
+The calculator and shared reports work without an account. The tests use real PostgreSQL in GitHub Actions and simulate the replies from OpenAI and Resend.
 
 ```mermaid
 flowchart TD
@@ -24,9 +24,9 @@ flowchart TD
     H --> K
     K --> L[Read-only report]
     K --> M[Social preview image]
-    I -.->|Opt in| N[Private lead form]
-    N -.->|Save contact details| O
-    N -.->|After saving| P[Resend emails the link]
+    I -->|Choose email| N[Check contact details and report]
+    N -->|Limit and save private request| O
+    O -->|Saved request ID| P[Resend emails the link]
 ```
 
 ## From plain English to a draft
@@ -53,6 +53,16 @@ The server validates the link and runs the same cost function as the browser. It
 
 This approach keeps links working without a report database. It has two limits. A person cannot revoke an individual link, and updated rates can change an estimate. To support fixed quotes, I would store a dated price snapshot with each report and use an expiring link.
 
+## Requesting an email
+
+The email form appears only on the original results screen. The visitor can ask for just the report. A separate choice lets them ask for a call above $1,000 in monthly savings or sign up for price alerts below $50. The app records that choice. It does not schedule a call or send price updates automatically.
+
+The server accepts up to 8,192 bytes, checks the email and limits the company to 100 characters and the role to 80. Spend comes from a fixed list. It decodes the report and calculates the savings again before accepting a follow-up choice. A visitor cannot supply an email subject, a savings total or a destination link.
+
+Postgres stores the [request](db/002_leads.sql) using the table owner's role. Row security is on and there is no public read policy. The same email and report share one ID. A retry keeps a previous request for contact. The email contains the report link built from the configured HTTPS address. It leaves out company, role and spend.
+
+The server waits up to 5.5 seconds for Resend. It sends the same [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) on a retry so Resend can recognize a duplicate within 24 hours. A timeout leaves the request saved and offers the visitor a link to copy. An acceptance timestamp means the provider took the message. It cannot tell us whether it reached the inbox.
+
 ## Why this stack
 
 - **Next.js and React** let the form respond to edits immediately. The server can also send a complete public page to a link preview bot. The browser loads the detailed report and sharing controls when a visitor opens the report.
@@ -61,7 +71,7 @@ This approach keeps links working without a report database. It has two limits. 
 
 ## How the database limits work
 
-The AI route uses [the Postgres rules](db/001_limits.sql) tested with PostgreSQL 16. The rules also set aside a separate limit for the planned lead form. On Vercel the app reads one address from [Vercel's IP header](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for). Local requests share one counter.
+The AI and email routes use [the Postgres rules](db/001_limits.sql) tested with PostgreSQL 16. On Vercel the app reads one address from [Vercel's IP header](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for). Local requests share one counter per route.
 
 The server turns an IP address and the type of request into a code using HMAC and a private key. This lets the database count repeated requests without storing the IP. The same address gets different codes for the AI and lead forms. Each ten-minute window allows five AI requests and three lead requests. The next request clears counters more than 24 hours old.
 

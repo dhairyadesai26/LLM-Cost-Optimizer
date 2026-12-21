@@ -67,6 +67,25 @@ The models in this file have made-up prices so the answers are easy to check by 
 4. Decode a known version 1 link and check the model, task, quality and savings.
 5. Reject truncated links, extra data, unknown codes, invalid counts and unsupported versions.
 
+## tests/lead.test.ts
+
+Run `node --test tests/lead.test.ts`.
+
+1. Save a request with just the report and email. Accept and trim optional details.
+2. Recalculate savings from the link. Check the call and alert choices for large, small and middle bills.
+3. Reject malformed addresses, long fields, control characters, broken tokens, unknown options and outside links.
+
+## tests/lead-api.test.ts
+
+Run `node --test tests/lead-api.test.ts`. These tests use simulated storage and email responses.
+
+1. Reserve a request, save the correct estimate, send one fixed email and record acceptance in that order. Check the destination, private fields and retry ID.
+2. Only allow a configured HTTPS origin for the report link.
+3. Stop disabled, malformed, oversized and cross-site requests before recording anything.
+4. Never contact Resend if a limit or database failure prevented the save.
+5. A refusal, invalid response or timeout must leave delivery unconfirmed.
+6. A failed timestamp update after acceptance must not ask the visitor to resend.
+
 ## e2e/calculator.spec.ts
 
 Run `npx playwright install chromium --only-shell` once. Then run `npm run build` and `npm run test:browser`. Playwright starts the production app on port 3030. Each test runs at desktop and phone widths.
@@ -88,6 +107,16 @@ Run `npm run build` and `npm run test:browser`. Playwright starts its own server
 2. Review one task without showing a price. Check the labels, field alignment, screen width and accessibility with axe. Keep blank and invalid edits across reloads. Correct the input to 2,000 tokens, confirm and check the $50 bill. Verify that the description stays out of browser storage and the report.
 3. Start with 5,555 requests. Cancel a two-task review and check that the original number survives a reload.
 4. Simulate invalid data, AI switched off, both limits, a timeout and an outage. Each should explain the problem and leave the manual form and report usable.
+
+## e2e/lead.spec.ts
+
+Run `npm run build` and `npm run test:browser`. The server has email switched off. The form tests intercept requests locally and run at both screen sizes.
+
+1. Check that the disabled route returns a private error.
+2. Request just the report. Check that personal data stays out of the link, browser storage and public page.
+3. Check the call option, optional work details, accessible labels, screen width, invalid addresses and the exact request sent after a valid entry.
+4. Sign up for a price alert on a small bill without offering a sales call.
+5. On a middle-sized saving, only offer the report. Keep the link available after errors and allow a return to editing.
 
 ## e2e/sharing.spec.ts
 
@@ -114,3 +143,6 @@ Run `npm run test:db` against a local PostgreSQL 16 database named `inferwise_te
 4. Reject a missing secret, invalid address, zero cost, fractional units and an over-budget request before recording a counter.
 5. Check that two ways of writing the same IPv6 address share one limit. Clear a stale counter on the next request.
 6. Disconnect the database. Both types of request must stop.
+7. Save a report and run the setup again. The request must survive and the acceptance time must stay blank until the provider accepts.
+8. Send four requests at once for one recipient and report. Keep one delivery ID, the call request and the optional work details.
+9. Distinguish different reports and recipients. A retry must keep an existing price alert choice.
