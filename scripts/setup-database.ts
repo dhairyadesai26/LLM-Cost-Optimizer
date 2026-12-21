@@ -15,7 +15,8 @@ async function setup() {
     return;
   }
 
-  const sql = await readFile(new URL("../db/001_limits.sql", import.meta.url), "utf8");
+  const limits = await readFile(new URL("../db/001_limits.sql", import.meta.url), "utf8");
+  const leads = await readFile(new URL("../db/002_leads.sql", import.meta.url), "utf8");
   const client = new Client({
     connectionString: url.href,
     connectionTimeoutMillis: 10_000,
@@ -23,8 +24,9 @@ async function setup() {
   });
   try {
     await client.connect();
-    await client.query(sql);
-    console.log("The request limits and daily budget are ready.");
+    // Postgres runs this single batch together. Both migrations can be applied again.
+    await client.query(`${limits}\n${leads}`);
+    console.log("Request limits, the daily budget and private report requests are ready.");
   } finally {
     await client.end();
   }
