@@ -4,7 +4,7 @@
 
 InferWise helps engineers and founders check what they spend on language models. It compares the cost of different models for each task and shows where a change could save money.
 
-[Open InferWise](https://inferwise.vercel.app/) · [Watch the 73-second demo](docs/demo/inferwise.mp4) · [Download the MP4](https://raw.githubusercontent.com/dhairyadesai26/LLM-Cost-Optimizer/main/docs/demo/inferwise.mp4)
+[Open InferWise](https://inferwise.vercel.app/) · [Watch the 73-second demo](https://inferwise.vercel.app/demo.mp4) · [Download the MP4](https://raw.githubusercontent.com/dhairyadesai26/LLM-Cost-Optimizer/main/public/demo.mp4)
 
 The live calculator and shared reports work without an account. AI and email are currently switched off. The video shows the local app with example workloads and a simulated AI response. No real messages were sent.
 

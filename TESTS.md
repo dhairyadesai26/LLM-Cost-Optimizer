@@ -126,6 +126,7 @@ Use the same browser command as above. These checks run at both screen sizes.
 2. Request a zero-savings report as a link preview bot. Check the absolute Open Graph and X image links, indexing instructions and actual PNG dimensions. An unrelated forwarded host must not change the links.
 3. Check a broken report and its preview. Both must return HTTP 404.
 4. Block the browser's random number generator. The visitor can still open the report, read the savings and return to editing.
+5. Request the first 32 bytes of the demo. Check the partial response, video type and MP4 header so visitors can seek through the video.
 
 ## scripts/check-deployment.ts
 

@@ -114,3 +114,10 @@ test("invalid reports and previews both return 404", async ({ request }) => {
     expect(response.status()).toBe(404);
   }
 });
+
+test("the demo is served as a seekable MP4", async ({ request }) => {
+  const res = await request.get("/demo.mp4", { headers: { Range: "bytes=0-31" } });
+  expect(res.status()).toBe(206);
+  expect(res.headers()["content-type"]).toMatch(/^video\/mp4/);
+  expect((await res.body()).toString("ascii", 4, 8)).toBe("ftyp");
+});

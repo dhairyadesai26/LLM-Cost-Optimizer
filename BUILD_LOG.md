@@ -72,7 +72,7 @@ The December 20 entry was added on December 21. A missing commit alone cannot te
 
 ## Release note — 2026-12-21
 
-- Published [InferWise](https://inferwise.vercel.app/) on Vercel and recorded a [73-second demo](docs/demo/inferwise.mp4). The demo uses an offline sample for the AI review. Rechecked the rates for all 18 catalog entries.
+- Published [InferWise](https://inferwise.vercel.app/) on Vercel and recorded a [73-second demo](public/demo.mp4). The demo uses an offline sample for the AI review. Rechecked the rates for all 18 catalog entries.
 - Finished the email request flow and tested it with simulated Resend replies. The server checks the savings, saves the request in Postgres and reuses the delivery ID on a retry. A call request and a price alert each need a separate choice.
 - An offline test caught a model name hidden inside a longer phrase. “GPT-6.2 Sol-class” used to pass as an exact match. The prompt and server now treat that description as uncertain.
 - Ran 50 unit tests, 9 PostgreSQL tests in GitHub Actions and 34 desktop and phone checks. The signed-out home page, shared report, social image and both missing-link cases passed. A fresh browser showed the same $2,153.45 monthly saving at 375 and 1,440 pixels.
