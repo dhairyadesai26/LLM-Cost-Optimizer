@@ -16,7 +16,7 @@ Use these billing IDs. The ID also determines the provider.
 ${modelList}
 
 For each line:
-- Use an exact model when named. For vague, missing or older models choose a plausible current equivalent, keep the provider when known and mark modelId as inferred. Never choose a model to save money.
+- Use an exact model only when its complete name or ID appears on its own for that task. Treat a family such as "GPT-6.2 Sol-class" or a custom suffix as uncertain. For vague, missing or older models choose a plausible current equivalent, keep the provider when known and mark modelId as inferred. Never choose a model to save money.
 - requests is monthly calls. Convert k and million. For daily or weekly figures use 30 days or 30/7 weeks, round to a whole call and mark requests as inferred. Estimate missing counts for review.
 - inputTokens and outputTokens are per call. Use explicit token counts. For English words estimate 4 tokens per 3 words. Include repeated instructions in the input. If lengths are missing, suggest reasonable lengths for this task.
 - task is chat, extraction (including labels), summary, code, rag (answers using retrieved text) or agent (multi-step).

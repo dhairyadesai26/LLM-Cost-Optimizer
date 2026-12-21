@@ -16,7 +16,7 @@ Run `node --test tests/intake.test.ts`. No API key is needed.
 
 1. Keep multiple suggested workloads and their inference labels. Accept every catalog model.
 2. Reject the whole result if a row has an unknown model, bad count, fractional percentage, invalid label, duplicate label, missing field or extra data. Reject empty and oversized results.
-3. Mark the model as inferred when the visitor did not name it. Keep explicit choices unchanged.
+3. Mark the model as inferred if a description names only a model family or a longer custom ID. Accept a complete name including one in parentheses.
 4. Trim descriptions and reject blank or oversized input. A visitor cannot set the AI model or request cost.
 
 ## tests/intake-api.test.ts

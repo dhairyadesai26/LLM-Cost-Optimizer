@@ -60,6 +60,14 @@ test("a model absent from the description is always marked for review", () => {
   const result = parseSuggestions({ lines: [chat] }, "We run a GPT-4-class support bot.");
   assert.deepEqual(result?.lines[0]?.inferred, [...chat.inferred, "modelId"]);
   assert.deepEqual(parseSuggestions({ lines: [chat] }, "Using GPT-6.2 Sol"), { lines: [chat] });
+  for (const text of [
+    "A GPT-6.2 Sol-class bot",
+    "Using gpt-6.2-sol-custom",
+    "Using GPT-6.2 Solar",
+  ]) {
+    assert.ok(parseSuggestions({ lines: [chat] }, text)?.lines[0]?.inferred.includes("modelId"));
+  }
+  assert.deepEqual(parseSuggestions({ lines: [chat] }, "Model (GPT-6.2 SOL)."), { lines: [chat] });
   assert.equal(parseSuggestions({ lines: [] }, "An unrelated question"), null);
 });
 

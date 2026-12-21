@@ -33,7 +33,7 @@ Use these billing IDs. The ID also determines the provider.
 - Together AI: DeepSeek V4.1 Flash 1017 = deepseek-ai/DeepSeek-V4.1-Flash-1017
 
 For each line:
-- Use an exact model when named. For vague, missing or older models choose a plausible current equivalent, keep the provider when known and mark modelId as inferred. Never choose a model to save money.
+- Use an exact model only when its complete name or ID appears on its own for that task. Treat a family such as "GPT-6.2 Sol-class" or a custom suffix as uncertain. For vague, missing or older models choose a plausible current equivalent, keep the provider when known and mark modelId as inferred. Never choose a model to save money.
 - requests is monthly calls. Convert k and million. For daily or weekly figures use 30 days or 30/7 weeks, round to a whole call and mark requests as inferred. Estimate missing counts for review.
 - inputTokens and outputTokens are per call. Use explicit token counts. For English words estimate 4 tokens per 3 words. Include repeated instructions in the input. If lengths are missing, suggest reasonable lengths for this task.
 - task is chat, extraction (including labels), summary, code, rag (answers using retrieved text) or agent (multi-step).
@@ -165,6 +165,7 @@ The server sets `text.format` to [Structured Outputs](https://developers.openai.
 
 ## What can go wrong
 
+- The first instruction said “Use an exact model when named.” In an offline test, the input “A GPT-6.2 Sol-class bot” and a simulated answer of GPT-6.2 Sol passed the old text check with no model warning. The instruction now spells out the difference between a family and an exact name. Code also checks the characters around the name. The same test now shows the warning even if a reply omits it.
 - A visitor might say “GPT-4-class”. A valid model ID in the reply could still be a guess. In a local test, a simulated reply picked GPT-6.2 Sol and left the model off the inferred list. The server checks whether the description contains the returned ID or display name. If neither appears, it marks that choice as inferred. This extra check does not prove every other value is correct.
 - A valid first row can hide a broken second one. Tests include a negative request count in the second row. The entire suggestion is rejected so that the missing traffic cannot make a report look cheap.
 - An empty list lets the model decline unrelated input. The app treats an empty list, repeated inference labels, a refusal, an incomplete answer or broken JSON as a reason to use the manual form. No guessed price is shown.
