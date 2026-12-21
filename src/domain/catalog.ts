@@ -1,6 +1,6 @@
 import type { Model } from "./estimate.ts";
 
-export const checkedOn = "2026-12-17";
+export const checkedOn = "2026-12-21";
 
 // USD per million text tokens. See PRICING_SOURCES.md and MODEL_TIERS.md.
 export const catalog: readonly Model[] = [

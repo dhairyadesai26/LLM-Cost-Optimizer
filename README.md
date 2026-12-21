@@ -8,7 +8,7 @@ See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_
 
 ## Screenshots
 
-The example combines 40,000 chats with 200,000 ticket labels a month. At the rates checked on December 17, the estimated bill falls from $2,888 to $734.55. Try setting the cache hit rate to zero to see how much depends on repeated input.
+The example combines 40,000 chats with 200,000 ticket labels a month. At the rates checked on December 21, the estimated bill falls from $2,888 to $734.55. Try setting the cache hit rate to zero to see how much depends on repeated input.
 
 ![Monthly cost and savings for two example workloads](docs/screenshots/calculator.png)
 

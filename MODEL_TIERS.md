@@ -18,7 +18,7 @@ Each link in the first column explains the model's intended use or gives test re
 | [Claude Sonnet 5.5](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) | B | B | B | B | B | B | A fit for everyday writing and code. Check large changes that span several services. |
 | [Claude Haiku 5.5](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) | E | B | E | E | E | E | Fast for extraction and routing. Test answers that depend on several documents. |
 | [Gemini 4 Carbon](https://aistudio.google.com/docs/choosing-a-model) | F | F | F | F | F | F | Checks complex work in depth. Long reasoning can slow a live chat. |
-| [Gemini 4 Hydrogen](https://aistudio.google.com/docs/choosing-a-model) | B | B | B | B | B | B | Fits routine edits and document tasks. Check long chains of tool calls. |
+| [Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen) | B | B | B | B | B | B | Fits routine edits and document tasks. Check long chains of tool calls. |
 | [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/choosing-a-model) | E | B | B | E | E | — | Suited to summaries and structured data. Avoid autonomous jobs with many steps. |
 | [Mistral Large 4](https://docs.mistral.ai/models/mistral-large-4-0) | B | B | B | B | B | B | Supports several languages and tools. Check accuracy on your own specialist terms. |
 | [Mistral Small 4](https://docs.mistral.ai/models/mistral-small-4-0-26-03) | B | B | B | E | B | E | Handles instructions and structured answers. Test longer code changes and recovery from tool errors. |
