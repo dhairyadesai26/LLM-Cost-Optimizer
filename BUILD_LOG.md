@@ -31,7 +31,7 @@ The first two entries were written on December 17 from my recollection of the pl
 - Limit each report to 20 tasks. Use up to 100,000 input tokens and 16,384 output tokens per request to keep the comparison within the short input price bands and common text limits.
 
 ## Day 4 — 2026-12-18
-**Hours worked:** Pending confirmation  
+**Hours worked:** 4  
 **Shipped today:** Added read-only report links, savings previews and a check for signed-out visitors. Fixed a blank chart at zero savings. Built and tested the Postgres rules for request limits and the daily AI budget.  
 **Learned:** The chart used each line's height to draw its colors. At zero savings the lines were flat, so the colors disappeared. Using the full chart for the colors fixed it. A browser test now checks the pixels in the middle.  
 **Stuck on:** Vercel requires sign-in. The site is still local and Neon is not connected yet.  
@@ -49,7 +49,7 @@ The first two entries were written on December 17 from my recollection of the pl
 - The database tests ran locally and on GitHub Actions. They made no paid calls. The next step is to connect these rules to the server routes.
 
 ## Day 5 — 2026-12-19
-**Hours worked:** Pending confirmation  
+**Hours worked:** 5  
 **Shipped today:** Added a way to describe several tasks in plain English. Visitors can check and correct the suggested values before calculating. The server checks the shared budget before it contacts OpenAI.  
 **Learned:** In a browser test, entering zero input tokens and reloading made the review disappear. The draft used the same rules as a finished report. The tab now keeps unfinished edits, and calculation waits for a valid count.  
 **Stuck on:** The tests used simulated replies. A live OpenAI reply and the connection to Neon still need checking. The separate Postgres test database was unavailable for this run.  
@@ -60,3 +60,21 @@ The first two entries were written on December 17 from my recollection of the pl
 - Reserve $0.30 for each attempt, even if it times out. That allows 16 attempts a day across the app. The [calculation](PROMPTS.md#why-reserve-30-cents) uses the full model window to avoid guessing token counts.
 - An inferred label wrapped onto another line on a phone. The two token fields now line up even when only one has a label. A browser test compares their positions.
 - Lint, TypeScript, the production build, 41 unit tests and 24 browser checks passed locally. One mobile Lighthouse run on localhost scored 99 for performance, 100 for accessibility and 100 for best practices. The public site still needs its own check.
+
+## Day 6 — 2026-12-20
+**Hours worked:** Pending confirmation  
+**Shipped today:** No Git commit is dated December 20. No other work has been confirmed for this date.  
+**Learned:** Pending personal notes.  
+**Stuck on:** Pending personal notes.  
+**Tomorrow:** Check the release against the brief and verify the public links.
+
+The December 20 entry was added on December 21. A missing commit alone cannot tell us whether any work happened that day.
+
+## Release note — 2026-12-21
+
+- Published [InferWise](https://inferwise.vercel.app/) on Vercel and recorded a [73-second demo](docs/demo/inferwise.mp4). The demo uses an offline sample for the AI review. Rechecked the rates for all 18 catalog entries.
+- Finished the email request flow and tested it with simulated Resend replies. The server checks the savings, saves the request in Postgres and reuses the delivery ID on a retry. A call request and a price alert each need a separate choice.
+- An offline test caught a model name hidden inside a longer phrase. “GPT-6.2 Sol-class” used to pass as an exact match. The prompt and server now treat that description as uncertain.
+- Ran 50 unit tests, 9 PostgreSQL tests in GitHub Actions and 34 desktop and phone checks. The signed-out home page, shared report, social image and both missing-link cases passed. A fresh browser showed the same $2,153.45 monthly saving at 375 and 1,440 pixels.
+- Two mobile Lighthouse runs on the public site scored 96 and 89 for performance. Both scored 100 for accessibility and 100 for best practices.
+- The manual calculator and sharing work on the public site. AI and email are off. Live provider calls, personal ratings and real interview notes remain open. Git has commits on December 17, 18, 19 and 21. Only the first three dates fall in the six-day build log.
