@@ -171,6 +171,8 @@ export function estimate(
   const optimized = total((row) => row.optimized);
   const monthlySavings = (cents(current) - cents(optimized)) / 100;
   const extraSavings = cents(optimized * 0.2);
+  const followUp: "price-alert" | "call" | "save" =
+    monthlySavings < 50 ? "price-alert" : monthlySavings > 1000 ? "call" : "save";
   return {
     scenario,
     current: money(current),
@@ -178,7 +180,7 @@ export function estimate(
     monthlySavings,
     annualSavings: money(monthlySavings * 12),
     commitment: { cost: (cents(optimized) - extraSavings) / 100, extraSavings: extraSavings / 100 },
-    followUp: monthlySavings < 50 ? "price-alert" : monthlySavings > 1000 ? "call" : "save",
+    followUp,
     savings: breakdown(current, optimized, {
       switchModel: total((row) => row.savings.switchModel),
       routing: total((row) => row.savings.routing),
