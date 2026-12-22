@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  Bookmark,
   BookOpen,
   ChevronDown,
   CircleHelp,
@@ -27,6 +28,13 @@ import { draftSchema, type WorkloadLine, workloadSchema } from "../domain/worklo
 
 const DetailedReport = dynamic(() => import("../components/DetailedReport"), {
   loading: () => <p role="status">Opening your report…</p>,
+});
+const Library = dynamic(() => import("../components/Library"), {
+  loading: () => (
+    <p className="library-loading" role="status">
+      Opening saved reports…
+    </p>
+  ),
 });
 
 const example: WorkloadLine[] = [
@@ -92,6 +100,7 @@ export default function Page() {
   const [notice, setNotice] = useState("");
   const [showReport, setShowReport] = useState(false);
   const [review, setReview] = useState<Suggestions | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const valid = useMemo(() => validLines.safeParse(lines), [lines]);
   const report = useMemo(
@@ -162,9 +171,14 @@ export default function Page() {
             InferWise
           </a>
           <nav aria-label="Product">
-            <button type="button" onClick={() => dialog.current?.showModal()}>
+            <button
+              type="button"
+              className="help-button"
+              aria-label="How it works"
+              onClick={() => dialog.current?.showModal()}
+            >
               <CircleHelp size={17} aria-hidden="true" />
-              How it works
+              <span>How it works</span>
             </button>
             <a
               className="sources"
@@ -178,9 +192,18 @@ export default function Page() {
               <CodeXml size={17} aria-hidden="true" />
               GitHub
             </a>
+            <button
+              className="my-reports"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setLibraryOpen(true)}
+            >
+              <Bookmark size={16} aria-hidden="true" /> My reports
+            </button>
           </nav>
         </div>
       </header>
+      {libraryOpen && <Library lines={lines} report={report} close={() => setLibraryOpen(false)} />}
       <main tabIndex={-1} className="wrap">
         {review ? (
           <IntakeReview initial={review} onFinish={finishReview} />
