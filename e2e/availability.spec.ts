@@ -7,6 +7,8 @@ test("checking service availability reveals only one flag and cannot be cached",
     const result = await request.get(`/api/${service}`);
     expect(result.status()).toBe(200);
     expect(result.headers()["cache-control"]).toContain("no-store");
+    expect(result.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(result.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(await result.json()).toEqual({ enabled: false });
   }
 });
