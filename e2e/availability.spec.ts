@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("checking service availability reveals only one flag and cannot be cached", async ({
   request,
 }) => {
-  for (const service of ["intake", "leads"]) {
+  for (const service of ["intake", "leads", "account"]) {
     const result = await request.get(`/api/${service}`);
     expect(result.status()).toBe(200);
     expect(result.headers()["cache-control"]).toContain("no-store");
