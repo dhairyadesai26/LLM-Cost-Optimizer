@@ -4,14 +4,12 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import { Pool } from "pg";
 import {
-  cancelCode,
+  authenticate,
   changeLibrary,
   deleteAccount,
-  issueCode,
   library,
   reserveMail,
   signOut,
-  verifyCode,
 } from "../src/server/accounts.ts";
 
 const url = URL.parse(process.env.TEST_DATABASE_URL ?? "");
@@ -26,7 +24,14 @@ assert(
 );
 const schema = `acct_${randomBytes(10).toString("hex")}`;
 const pool = new Pool({ connectionString: url.href, options: `-c search_path=${schema}` });
-const migration = () => readFile(new URL("../db/003_accounts.sql", import.meta.url), "utf8");
+const migration = async () =>
+  (
+    await Promise.all(
+      ["003_accounts", "004_passwords"].map((n) =>
+        readFile(new URL(`../db/${n}.sql`, import.meta.url), "utf8"),
+      ),
+    )
+  ).join("\n");
 before(async () => {
   await pool.query(`CREATE SCHEMA ${schema}`);
   await pool.query(await migration());
@@ -45,75 +50,70 @@ after(async () => {
 });
 
 const secret = randomBytes(32).toString("hex");
-const issue = (email = "user@example.invalid", ip = "192.0.2.1") =>
-  issueCode(pool, ip, email, secret);
+const password = "test phrase for an isolated account";
+const attempt = (action: "signup" | "login", id: string, pass = password, previous?: string) =>
+  authenticate(
+    pool,
+    "192.0.2.1",
+    { email: `${id}@example.invalid`, action, password: pass },
+    secret,
+    previous,
+  );
 async function login(id: string, previous?: string) {
-  const email = `${id}@example.invalid`;
-  const pending = await issue(email);
-  assert(pending);
-  const token = await verifyCode(pool, secret, pending.ticket, pending.code, previous);
-  assert(token);
-  return token;
+  const result = await attempt("signup", id);
+  if (result.token) return result.token;
+  const existing = await attempt("login", id, password, previous);
+  assert(existing.token);
+  return existing.token;
 }
-
-test("only one session can be created per code, even with simultaneous requests", async () => {
-  const pending = await issue();
-  assert(pending);
-  assert.match(pending.code, /^[0-9]{8}$/);
-  const attempt = () => verifyCode(pool, secret, pending.ticket, pending.code);
-  const results = await Promise.all([attempt(), attempt()]);
-  assert.equal(results.filter(Boolean).length, 1);
-  assert.equal(await attempt(), null);
-  const { rows } = await pool.query("SELECT * FROM inferwise_challenges");
-  assert(!JSON.stringify(rows).includes("user@example.invalid"));
-  assert(!JSON.stringify(rows).includes(pending.ticket));
+test("simultaneous registrations create one private account with a salted password", async () => {
+  const results = await Promise.all([attempt("signup", "one"), attempt("signup", "ONE")]);
+  assert.equal(results.filter((r) => r.token).length, 1);
+  assert((await attempt("signup", "second")).token);
+  const { rows } = await pool.query("SELECT * FROM inferwise_accounts");
+  assert.equal(rows.length, 2);
+  assert(!rows[0].password_hash.equals(rows[1].password_hash));
+  assert(!JSON.stringify(rows).includes(password));
+  assert(!JSON.stringify(rows).includes("example.invalid"));
 });
-
-test("a code is bound to one browser, expires and stops after five mistakes", async () => {
-  const pending = await issue();
-  assert(pending);
-  const { ticket, code } = pending;
-  assert.equal(await verifyCode(pool, secret, "another browser", code), null);
-  for (let i = 0; i < 5; i++)
-    assert.equal(
-      await verifyCode(pool, secret, ticket, code === "00000000" ? "11111111" : "00000000"),
-      null,
-    );
-  assert.equal(await verifyCode(pool, secret, ticket, code), null);
-  const next = await issue("two@example.invalid");
-  assert(next);
-  await pool.query("UPDATE inferwise_challenges SET expires_at=now()");
-  assert.equal(await verifyCode(pool, secret, next.ticket, next.code), null);
-  const failed = await issue("three@example.invalid");
-  assert(failed);
-  await cancelCode(pool, failed.ticket);
-  assert.equal(await verifyCode(pool, secret, failed.ticket, failed.code), null);
+test("login needs the original password and never inherits an earlier email-code identity", async () => {
+  const token = await login("first");
+  await changeLibrary(pool, token, "save", "private");
+  assert.equal((await attempt("login", "first", "incorrect password here")).error, "bad_login");
+  assert.equal((await attempt("login", "unknown")).error, "bad_login");
+  const second = await attempt("login", "FIRST");
+  assert(second.token);
+  assert.deepEqual(await library(pool, second.token), ["private"]);
+  const legacy = (await import("node:crypto"))
+    .createHmac("sha256", secret)
+    .update("account|legacy@example.invalid")
+    .digest("hex");
+  await pool.query("INSERT INTO inferwise_accounts(handle,reports) VALUES ($1,ARRAY['old'])", [
+    legacy,
+  ]);
+  const newToken = await login("legacy");
+  assert.deepEqual(await library(pool, newToken), []);
 });
-
-test("resends enforce cooldown across IPs, invalidate old codes and share a mail cap", async () => {
-  const old = await issue();
-  assert(old);
-  assert.equal(await issue("USER@example.invalid", "192.0.2.2"), null);
-  await pool.query("UPDATE inferwise_auth_windows SET last_sent=now()-interval '61 seconds'");
-  assert(await issue());
-  assert.equal(await verifyCode(pool, secret, old.ticket, old.code), null);
-  await pool.query("UPDATE inferwise_mail_budget SET reservations=89");
+test("report email reservations stop at the daily limit", async () => {
+  await pool.query(
+    "INSERT INTO inferwise_mail_budget VALUES ((now() AT TIME ZONE 'UTC')::date,89)",
+  );
   const outcomes = await Promise.all([reserveMail(pool), reserveMail(pool)]);
   assert.equal(outcomes.filter(Boolean).length, 1);
-  assert.equal(await issue("x@example.invalid"), null);
+  assert.equal(await reserveMail(pool), false);
 });
-
-test("an address and IP have separate ten-minute request limits", async () => {
-  for (let i = 0; i < 3; i++) {
-    await pool.query("UPDATE inferwise_auth_windows SET last_sent=now()-interval '61 seconds'");
-    assert(await issue());
-  }
-  await pool.query("UPDATE inferwise_auth_windows SET last_sent=now()-interval '61 seconds'");
-  assert.equal(await issue(), null);
-  for (let i = 0; i < 4; i++) assert(await issue(`${i}@example.invalid`));
-  assert.equal(await issue("other@example.invalid"), null);
+test("login attempts stop before password work when the account or IP hits its limit", async () => {
+  await pool.query("INSERT INTO inferwise_auth_windows(visitor,attempts) VALUES ($1,20)", [
+    (await import("node:crypto"))
+      .createHmac("sha256", secret)
+      .update("password-ip|192.0.2.1")
+      .digest("hex"),
+  ]);
+  assert.equal((await attempt("signup", "first")).error, "rate_limit");
   await pool.query("UPDATE inferwise_auth_windows SET started_at=now()-interval '11 minutes'");
-  assert(await issue("other@example.invalid"));
+  assert((await attempt("signup", "first")).token);
+  await pool.query("UPDATE inferwise_auth_windows SET attempts=8");
+  assert.equal((await attempt("login", "first")).error, "rate_limit");
 });
 test("only the signed-in owner can read and update saved reports", async () => {
   const first = await login("first"),

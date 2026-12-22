@@ -1,47 +1,57 @@
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { credentials } from "../../../domain/auth";
 import { readReport } from "../../../domain/share";
 import {
-  cancelCode,
+  authenticate,
   changeLibrary,
   deleteAccount,
-  issueCode,
   library,
   signOut,
-  verifyCode,
 } from "../../../server/accounts";
-import { sendCode } from "../../../server/code-mail";
 import { database } from "../../../server/database";
+import { sessionId, sessionLifetime, signSession } from "../../../server/jwt";
 import { emailOrigin } from "../../../server/lead-handler";
-import { mailConfig } from "../../../server/mail-config";
 import { error, privateHeaders, readBody, requestIP, tooLarge } from "../../../server/request";
 
 export const runtime = "nodejs";
 
 const command = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("send"), email: z.string().trim().max(254).pipe(z.email()) }),
-  z.strictObject({ action: z.literal("verify"), code: z.string().regex(/^\d{8}$/) }),
+  credentials,
   z.strictObject({ action: z.enum(["save", "remove"]), token: z.string().max(1800) }),
   z.strictObject({ action: z.enum(["logout", "delete"]) }),
 ]);
 
 function config() {
-  const mail = mailConfig();
+  const { DATABASE_URL, RATE_LIMIT_SECRET, JWT_SECRET } = process.env;
   const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL, VERCEL } = process.env;
   const canonical =
     SITE_URL ||
-    (VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
+    (VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.NODE_ENV === "development"
+        ? "http://localhost:3000"
+        : undefined);
   const local =
     VERCEL !== "1" && canonical && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(canonical);
   const origin = local ? canonical : emailOrigin(canonical);
-  if (!mail || !origin) return null;
+  if (
+    !DATABASE_URL ||
+    !JWT_SECRET ||
+    JWT_SECRET.length < 32 ||
+    !RATE_LIMIT_SECRET ||
+    RATE_LIMIT_SECRET.length < 32 ||
+    !origin
+  )
+    return null;
   const prefix = local ? "iw-" : "__Host-iw-";
   return {
-    ...mail,
+    DATABASE_URL,
+    RATE_LIMIT_SECRET,
+    JWT_SECRET,
     origin,
     session: `${prefix}session`,
-    ticket: `${prefix}challenge`,
     secure: !local,
   };
 }
@@ -54,15 +64,10 @@ const cookie = (secure: boolean, maxAge: number) => ({
   path: "/",
   maxAge,
 });
-function key(req: NextRequest, name: string) {
-  const value = req.cookies.get(name)?.value;
-  return value && /^[a-zA-Z0-9_-]{43}$/.test(value) ? value : undefined;
-}
-
 export async function GET(req: NextRequest) {
   const settings = config();
   if (!settings) return ok({ enabled: false });
-  const session = key(req, settings.session);
+  const session = await sessionId(req.cookies.get(settings.session)?.value, settings.JWT_SECRET);
   if (!session) return ok({ enabled: true, reports: null });
   try {
     const reports = await library(database(settings.DATABASE_URL), session);
@@ -84,39 +89,24 @@ export async function POST(req: NextRequest) {
   if (raw === tooLarge) return error(413, "too_large");
   const input = command.safeParse(raw).data;
   if (!input) return error(400, "invalid_input");
-  const session = key(req, settings.session);
+  const session = await sessionId(req.cookies.get(settings.session)?.value, settings.JWT_SECRET);
   const { secure, RATE_LIMIT_SECRET: secret } = settings;
   try {
     const db = database(settings.DATABASE_URL);
-    if (input.action === "send") {
+    if (input.action === "signup" || input.action === "login") {
       const ip = requestIP(req.headers, process.env.VERCEL === "1");
-      const challenge = await issueCode(db, ip, input.email, secret);
-      if (!challenge) return error(429, "rate_limit");
-      if (
-        req.signal.aborted ||
-        !(await sendCode(
-          fetch,
-          settings.RESEND_API_KEY,
-          settings.from,
-          input.email,
-          challenge.code,
-        ))
-      ) {
-        await cancelCode(db, challenge.ticket);
-        return error(502, "mail_unavailable");
-      }
-      const res = ok({ sent: true });
-      res.cookies.set(settings.ticket, challenge.ticket, cookie(secure, 600));
-      return res;
-    }
-    if (input.action === "verify") {
-      const ticket = key(req, settings.ticket);
-      if (!ticket) return error(401, "invalid_code");
-      const token = await verifyCode(db, secret, ticket, input.code, session);
-      if (!token) return error(401, "invalid_code");
-      const res = ok({ reports: await library(db, token) });
-      res.cookies.set(settings.session, token, cookie(secure, 43200));
-      res.cookies.set(settings.ticket, "", cookie(secure, 0));
+      const result = await authenticate(db, ip, input, secret, session);
+      if (result.error)
+        return error(
+          result.error === "rate_limit" ? 429 : result.error === "bad_login" ? 401 : 409,
+          result.error,
+        );
+      const res = ok({ reports: await library(db, result.token) });
+      res.cookies.set(
+        settings.session,
+        await signSession(result.token, settings.JWT_SECRET),
+        cookie(secure, sessionLifetime),
+      );
       return res;
     }
     if (input.action === "logout" || input.action === "delete") {
@@ -126,7 +116,6 @@ export async function POST(req: NextRequest) {
       }
       const res = ok({ reports: null });
       res.cookies.set(settings.session, "", cookie(secure, 0));
-      res.cookies.set(settings.ticket, "", cookie(secure, 0));
       return res;
     }
     if (!session) return error(401, "expired");

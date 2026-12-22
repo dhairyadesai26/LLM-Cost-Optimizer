@@ -1,0 +1,96 @@
+.auth {
+  padding: 0 8px 4px;
+  text-align: left;
+}
+.mark {
+  height: 42px;
+  width: 42px;
+  background: center / contain no-repeat url("../app/icon.svg");
+  margin: -36px 0 17px;
+}
+.auth h3 {
+  font-size: 1.75rem;
+  letter-spacing: -0.045em;
+  color: #102e29;
+  line-height: 1.25;
+  font-family: var(--heading);
+  margin: 0;
+}
+.auth.auth p {
+  margin: 8px 0 22px;
+  line-height: 1.55;
+}
+.auth label {
+  font-size: 0.9rem;
+  font-weight: 680;
+  display: block;
+  margin: 15px 0 6px;
+}
+.auth input {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #b9ccc8;
+  color: #15312d;
+  background: #fff;
+  font-size: 1rem;
+}
+.auth input::placeholder {
+  color: #647770;
+}
+.auth input:focus {
+  outline: 2px solid #087865;
+  outline-offset: 2px;
+}
+.password {
+  position: relative;
+}
+.auth .password input {
+  padding-right: 48px;
+}
+.password button {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  min-width: 38px;
+}
+.auth small {
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #50665e;
+  margin-top: 12px;
+}
+.auth button.primary {
+  background: #086d59;
+  width: 100%;
+  color: white;
+  padding: 14px;
+  border-radius: 10px;
+  margin-top: 21px;
+  font-size: 1rem;
+}
+.auth button.primary:hover:enabled {
+  background: #034d40;
+  color: white;
+}
+.auth [role="alert"] {
+  margin-top: 16px;
+  color: #9e2634;
+}
+.toggle {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: #45615a;
+}
+@media (max-width: 520px) {
+  .auth {
+    padding-inline: 2px;
+  }
+  .auth h3 {
+    font-size: 1.52rem;
+  }
+}

@@ -1,21 +1,12 @@
 "use client";
 
-import {
-  Bookmark,
-  Check,
-  ChevronLeft,
-  Cloud,
-  HardDrive,
-  LogOut,
-  Mail,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Bookmark, Check, ChevronLeft, Cloud, HardDrive, LogOut, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { catalog } from "../domain/catalog";
 import type { Report } from "../domain/estimate";
 import { encodeReport, readReport } from "../domain/share";
 import type { WorkloadLine } from "../domain/workload";
+import AuthForm from "./AuthForm";
 import { usd } from "./EstimatePanel";
 import styles from "./library.module.css";
 import { ReportView } from "./Report";
@@ -23,14 +14,17 @@ import { ReportView } from "./Report";
 const storage = "inferwise:library:v1";
 const messages: Record<string, string> = {
   rate_limit: "Too many requests. Wait a few minutes before trying again.",
-  invalid_code:
-    "That code is incorrect or expired. Use the latest code in the browser that requested it.",
   expired: "Your session ended. Sign in again to see your reports.",
-  mail_unavailable: "We couldn’t send a code. Try again later or save on this device.",
   full: "You have 20 reports. Remove one to save another.",
-  disabled: "Email sign-in is off. You can still save on this device.",
+  disabled: "Sign-in is off. You can still save on this device.",
 };
-type Props = { lines: WorkloadLine[]; report: Report | null; close: () => void };
+type Props = {
+  lines: WorkloadLine[];
+  report: Report | null;
+  close: () => void;
+  initial?: "login" | "signup" | "account";
+  onStatus?: (signedIn: boolean) => void;
+};
 
 function validated(items: unknown): string[] {
   if (
@@ -53,15 +47,12 @@ function sameEstimate(a: string, b: string) {
   );
 }
 
-export default function Library({ lines, report, close }: Props) {
+export default function Library({ lines, report, close, initial, onStatus }: Props) {
   const modal = useRef<HTMLDialogElement>(null);
-  const [cloud, setCloud] = useState(false);
+  const [cloud, setCloud] = useState(!!initial);
   const [device, setDevice] = useState<string[] | null>(null);
   const [account, setAccount] = useState<string[] | null>(null);
   const [available, setAvailable] = useState<boolean | null>(null);
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [remove, setRemove] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -120,10 +111,7 @@ export default function Library({ lines, report, close }: Props) {
     setRemove(null);
   }
 
-  async function action(
-    name: "send" | "verify" | "save" | "remove" | "logout" | "delete",
-    value?: string,
-  ) {
+  async function action(name: "save" | "remove" | "logout" | "delete", value?: string) {
     if (busy) return;
     reset();
     if (!cloud && value && device) {
@@ -143,14 +131,7 @@ export default function Library({ lines, report, close }: Props) {
     }
     setBusy(true);
     try {
-      const body =
-        name === "send"
-          ? { email: email.trim() }
-          : name === "verify"
-            ? { code }
-            : value
-              ? { token: value }
-              : {};
+      const body = value ? { token: value } : {};
       const res = await fetch("/api/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -163,31 +144,21 @@ export default function Library({ lines, report, close }: Props) {
       if (!res.ok) {
         if (data.error === "expired") {
           setAccount(null);
-          setSent(false);
+          onStatus?.(false);
         }
         setFailure(messages[data.error] ?? "We couldn’t complete that request. Please try again.");
         return;
       }
-      if (name === "send") {
-        setCode("");
-        setSent(true);
-        setNotice("Check your email for the latest code.");
-        return;
-      }
       setAccount(data.reports === null ? null : validated(data.reports));
-      setSent(false);
-      setEmail("");
-      setCode("");
+      onStatus?.(data.reports !== null);
       setNotice(
-        name === "verify"
-          ? "Signed in."
-          : name === "save"
-            ? "Saved to your account."
-            : name === "remove"
-              ? "Report removed."
-              : name === "delete"
-                ? "Account deleted."
-                : "Signed out.",
+        name === "save"
+          ? "Saved to your account."
+          : name === "remove"
+            ? "Report removed."
+            : name === "delete"
+              ? "Account deleted."
+              : "Signed out.",
       );
     } catch {
       setFailure("The server didn’t respond. Reopen My reports to check before trying again.");
@@ -196,6 +167,7 @@ export default function Library({ lines, report, close }: Props) {
     }
   }
 
+  const authOnly = initial && cloud && account === null;
   return (
     <dialog
       className={detail ? styles.wide : styles.sheet}
@@ -203,7 +175,7 @@ export default function Library({ lines, report, close }: Props) {
       onClose={close}
       aria-labelledby="library-title"
     >
-      <div className={styles.head}>
+      <div className={styles.head} data-auth={authOnly ? "true" : undefined}>
         {detail ? (
           <button
             type="button"
@@ -216,10 +188,12 @@ export default function Library({ lines, report, close }: Props) {
             Back
           </button>
         ) : null}
-        <h2 id="library-title">{detail ? "Saved estimate" : "My reports"}</h2>
+        <h2 className={authOnly ? styles.sr : undefined} id="library-title">
+          {authOnly ? "InferWise account" : detail ? "Saved estimate" : "My reports"}
+        </h2>
         <button
           type="button"
-          aria-label="Close saved reports"
+          aria-label={authOnly ? "Close sign in" : "Close saved reports"}
           onClick={() => modal.current?.close()}
         >
           <X size={20} aria-hidden />
@@ -229,32 +203,34 @@ export default function Library({ lines, report, close }: Props) {
         <ReportView report={detail.report} lines={detail.lines} />
       ) : (
         <>
-          <fieldset className={styles.switcher} aria-label="Save location">
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={!cloud}
-              onClick={() => {
-                reset();
-                setCloud(false);
-              }}
-            >
-              <HardDrive size={16} aria-hidden />
-              This device
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={cloud}
-              onClick={() => {
-                reset();
-                setCloud(true);
-              }}
-            >
-              <Cloud size={16} aria-hidden />
-              {account ? "My account" : "Sign in"}
-            </button>
-          </fieldset>
+          {!authOnly && (
+            <fieldset className={styles.switcher} aria-label="Save location">
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={!cloud}
+                onClick={() => {
+                  reset();
+                  setCloud(false);
+                }}
+              >
+                <HardDrive size={16} aria-hidden />
+                This device
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={cloud}
+                onClick={() => {
+                  reset();
+                  setCloud(true);
+                }}
+              >
+                <Cloud size={16} aria-hidden />
+                {account ? "My account" : "Sign in"}
+              </button>
+            </fieldset>
+          )}
           {list !== null ? (
             <>
               <p className={styles.hint}>
@@ -262,7 +238,11 @@ export default function Library({ lines, report, close }: Props) {
                   ? "Only your account can open this list. Signing out leaves this browser’s local drafts in place."
                   : "Saved in this browser. Anyone using this profile can see these reports. Clearing site data removes them."}
               </p>
-              {report && token ? (
+              {initial ? (
+                <a className={styles.start} href="/calculator">
+                  Open calculator →
+                </a>
+              ) : report && token ? (
                 <div className={styles.current}>
                   <div>
                     <span>Current monthly savings</span>
@@ -385,78 +365,22 @@ export default function Library({ lines, report, close }: Props) {
           ) : !cloud ? (
             <p role="alert">Saved reports couldn’t be read. Check your browser storage settings.</p>
           ) : available === null ? (
-            <p role="status">Checking email availability…</p>
+            <p role="status">Checking sign-in…</p>
           ) : !available ? (
             <p role="status">
-              Email sign-in is unavailable. Choose This device to save reports in this browser.
+              {initial
+                ? "Sign-in is unavailable. You can still use the calculator."
+                : "Sign-in is unavailable. Choose This device to save reports in this browser."}
             </p>
           ) : (
-            <form
-              className={styles.form}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void action(sent ? "verify" : "send");
+            <AuthForm
+              initial={initial === "signup" && !notice ? "signup" : "login"}
+              complete={(reports) => {
+                setAccount(validated(reports));
+                setNotice("Signed in.");
+                onStatus?.(true);
               }}
-            >
-              <h3>{sent ? "Check your inbox" : "Save reports across devices"}</h3>
-              {sent ? (
-                <>
-                  <p>
-                    Enter the 8-digit code sent to {email}. It expires in 10 minutes and works once
-                    in this browser.
-                  </p>
-                  <label>
-                    Sign-in code
-                    <input
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
-                      pattern="[0-9]{8}"
-                      required
-                      maxLength={8}
-                      disabled={busy}
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                    />
-                  </label>
-                </>
-              ) : (
-                <>
-                  <p>
-                    We’ll send a one-time code. Your first sign-in creates a private account.
-                    Reports stay on this device until you save them to your account.
-                  </p>
-                  <label>
-                    Email address
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      maxLength={254}
-                      value={email}
-                      required
-                      disabled={busy}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </label>
-                </>
-              )}
-              <button className={styles.submit} disabled={busy} type="submit">
-                <Mail size={17} aria-hidden />
-                {busy ? "Please wait…" : sent ? "Verify and sign in" : "Send code"}
-              </button>
-              {sent && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    reset();
-                    setCode("");
-                    setSent(false);
-                  }}
-                >
-                  Change email or request a new code
-                </button>
-              )}
-            </form>
+            />
           )}
           {notice && (
             <p role="status" className={styles.notice}>

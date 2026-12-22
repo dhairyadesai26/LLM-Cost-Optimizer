@@ -1,45 +1,34 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { test } from "node:test";
-import { sendCode } from "../src/server/code-mail.ts";
+import { credentials } from "../src/domain/auth.ts";
+import { sessionId, signSession } from "../src/server/jwt.ts";
 import { mailConfig } from "../src/server/mail-config.ts";
 
-test("the code goes only in the body of one non-redirecting private request", async () => {
-  const result = await sendCode(
-    async (url, options) => {
-      assert.equal(url, "https://api.resend.com/emails");
-      assert.equal(options?.redirect, "error");
-      assert.equal(options?.cache, "no-store");
-      const payload = JSON.parse(String(options?.body));
-      assert.deepEqual(payload.to, ["one@example.invalid"]);
-      assert(!payload.subject.includes("01234567"));
-      assert(payload.text.includes("01234567"));
-      assert(!payload.text.includes("private-key"));
-      return Response.json({ id: "id" });
-    },
-    "private-key",
-    "sender@example.invalid",
-    "one@example.invalid",
-    "01234567",
-  );
-  assert(result);
+test("JWTs enforce the signing key and carry only an opaque session identifier", async () => {
+  const secret = randomBytes(32).toString("hex");
+  const id = randomBytes(32).toString("base64url");
+  const token = await signSession(id, secret);
+  assert.equal(await sessionId(token, secret), id);
+  assert.equal(await sessionId(token, randomBytes(32).toString("hex")), undefined);
+  assert.equal(await sessionId("", secret), undefined);
+  assert.equal(await sessionId(token, "short"), undefined);
+  const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());
+  assert.deepEqual(Object.keys(claims).sort(), ["aud", "exp", "iat", "iss", "jti"]);
+  assert.equal(claims.exp - claims.iat, 43200);
 });
-test("mail failures do not trigger retries or return provider responses", async () => {
-  let calls = 0;
-  for (const response of [new Response("bad", { status: 503 }), Response.json({ id: "" }), null]) {
-    const ok = await sendCode(
-      async () => {
-        calls++;
-        if (response) return response;
-        throw Error("provider");
-      },
-      "key",
-      "from",
-      "to",
-      "00000000",
-    );
-    assert.equal(ok, false);
-  }
-  assert.equal(calls, 3);
+test("account input normalizes the email but preserves password spaces and rejects short values", () => {
+  const input = {
+    action: "signup",
+    email: "  ME@example.invalid ",
+    password: "  three small words  ",
+  };
+  const parsed = credentials.parse(input);
+  assert.equal(parsed.email, "me@example.invalid");
+  assert.equal(parsed.password, input.password);
+  for (const password of ["tiny", " ".repeat(18), "a".repeat(129)])
+    assert(!credentials.safeParse({ ...input, password }).success);
+  assert(!credentials.safeParse({ ...input, owner: "someone" }).success);
 });
 test("an off switch, missing settings or a personal mailbox cannot enable public delivery", () => {
   const original = process.env;

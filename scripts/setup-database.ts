@@ -20,6 +20,7 @@ async function setup() {
   const limits = await readFile(new URL("../db/001_limits.sql", import.meta.url), "utf8");
   const leads = await readFile(new URL("../db/002_leads.sql", import.meta.url), "utf8");
   const accounts = await readFile(new URL("../db/003_accounts.sql", import.meta.url), "utf8");
+  const passwords = await readFile(new URL("../db/004_passwords.sql", import.meta.url), "utf8");
   const client = new Client({
     connectionString: url.href,
     connectionTimeoutMillis: 10_000,
@@ -27,9 +28,9 @@ async function setup() {
   });
   try {
     await client.connect();
-    // Postgres runs this single batch together. Both migrations can be applied again.
-    await client.query(`${limits}\n${leads}\n${accounts}`);
-    console.log("Limits, private report requests and email sign-in are ready.");
+    // Postgres runs the repeatable migrations together.
+    await client.query([limits, leads, accounts, passwords].join("\n"));
+    console.log("Limits, private reports and password sign-in are ready.");
   } finally {
     await client.end();
   }

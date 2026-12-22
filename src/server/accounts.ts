@@ -1,6 +1,7 @@
-import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import type { Pool } from "pg";
+import type { Credentials } from "../domain/auth.ts";
 
 function newKey() {
   return randomBytes(32).toString("base64url");
@@ -31,64 +32,60 @@ async function reserveWindow(db: Pool, key: string, limit: number, pauseSeconds:
   return result.rowCount === 1;
 }
 
-export async function issueCode(db: Pool, ip: string, email: string, secret: string) {
-  if (!isIP(ip) || secret.length < 32) throw Error("Account settings missing");
-  const address = isIP(ip) === 6 ? new URL(`http://[${ip}]`).hostname : ip;
-  const owner = keyed(secret, `account|${email.toLowerCase()}`);
-  if (!(await reserveWindow(db, keyed(secret, `sign-in|${address}`), 8, 0))) return null;
-  if (!(await reserveWindow(db, owner, 3, 60))) return null;
-  if (!(await reserveMail(db))) return null;
-  await db.query(`DELETE FROM inferwise_challenges WHERE expires_at<=now();
- DELETE FROM inferwise_sessions WHERE expires_at<=now();
- DELETE FROM inferwise_auth_windows WHERE started_at<now()-interval '24 hours'`);
-  const ticket = newKey();
-  const code = randomInt(100_000_000).toString().padStart(8, "0");
-  await db.query(
-    `INSERT INTO inferwise_challenges (key_hash,owner,code_hash) VALUES ($1,$2,$3)
- ON CONFLICT (owner) DO UPDATE SET key_hash=$1,code_hash=$3,attempts=0,expires_at=now()+interval '10 minutes'`,
-    [digest(ticket), owner, codeHash(secret, ticket, code)],
-  );
-  return { ticket, code };
+// scrypt, N=2^15, r=8, p=3. Use a fresh salt per account and an asynchronous
+// implementation so password checks do not block the server event loop.
+function derive(password: string, salt: Buffer) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }, (err, result) =>
+      err ? reject(err) : resolve(result),
+    );
+  });
 }
 
-function codeHash(secret: string, ticket: string, code: string) {
-  return Buffer.from(keyed(secret, `email-code|${ticket}|${code}`), "hex");
-}
-
-export async function cancelCode(db: Pool, ticket: string) {
-  await db.query("DELETE FROM inferwise_challenges WHERE key_hash=$1", [digest(ticket)]);
-}
-
-// A successful code consumes all remaining attempts in the same row update.
-// Concurrent requests recheck the attempt limit after the first write.
-export async function verifyCode(
+export async function authenticate(
   db: Pool,
+  ip: string,
+  input: Credentials,
   secret: string,
-  ticket: string,
-  code: string,
   previous?: string,
 ) {
+  if (!isIP(ip) || secret.length < 32) throw Error("Invalid settings");
+  const address = isIP(ip) === 6 ? new URL(`http://[${ip}]`).hostname : ip;
+  const owner = keyed(secret, `password-v1|${input.email.toLowerCase()}`);
+  if (
+    !(await reserveWindow(db, keyed(secret, `password-ip|${address}`), 20, 0)) ||
+    !(await reserveWindow(db, owner, 8, 0))
+  )
+    return { error: "rate_limit" } as const;
+  await db.query(`DELETE FROM inferwise_sessions WHERE expires_at<=now();
+ DELETE FROM inferwise_auth_windows WHERE started_at<now()-interval '24 hours'`);
+
+  if (input.action === "signup") {
+    const salt = randomBytes(16);
+    const hash = await derive(input.password, salt);
+    const result = await db.query(
+      "INSERT INTO inferwise_accounts(handle,password_salt,password_hash) VALUES ($1,$2,$3) ON CONFLICT(handle) DO NOTHING",
+      [owner, salt, hash],
+    );
+    if (!result.rowCount) return { error: "unavailable_address" } as const;
+  } else {
+    const result = await db.query<{ password_salt: Buffer; password_hash: Buffer }>(
+      "SELECT password_salt,password_hash FROM inferwise_accounts WHERE handle=$1 AND password_hash IS NOT NULL",
+      [owner],
+    );
+    const row = result.rows[0];
+    // Always perform the expensive work, even for an unknown account.
+    const hash = await derive(input.password, row?.password_salt ?? randomBytes(16));
+    if (!row || !timingSafeEqual(hash, row.password_hash)) return { error: "bad_login" } as const;
+  }
   const token = newKey();
-  const result = await db.query(
-    `WITH attempt AS (
- UPDATE inferwise_challenges SET attempts=CASE WHEN code_hash=$2 THEN 5 ELSE attempts+1 END
- WHERE key_hash=$1 AND expires_at>now() AND attempts<5
- RETURNING owner,code_hash=$2 AS valid
- ), account AS (
- INSERT INTO inferwise_accounts(handle) SELECT owner FROM attempt WHERE valid
- ON CONFLICT(handle) DO UPDATE SET handle=excluded.handle RETURNING handle
- ), old AS (
- DELETE FROM inferwise_sessions WHERE key_hash=$4 AND EXISTS(SELECT 1 FROM account)
- )
- INSERT INTO inferwise_sessions(key_hash,owner) SELECT $3,handle FROM account`,
-    [
-      digest(ticket),
-      codeHash(secret, ticket, code),
-      digest(token),
-      previous ? digest(previous) : null,
-    ],
+  const auth = await db.query(
+    `WITH old AS (DELETE FROM inferwise_sessions WHERE key_hash=$3)
+ INSERT INTO inferwise_sessions(key_hash,owner) SELECT $1,handle FROM inferwise_accounts WHERE handle=$2`,
+    [digest(token), owner, previous ? digest(previous) : null],
   );
-  return result.rowCount === 1 ? token : null;
+  if (auth.rowCount !== 1) throw Error("Session unavailable");
+  return { token } as const;
 }
 
 export async function signOut(db: Pool, session: string) {

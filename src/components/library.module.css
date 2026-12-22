@@ -99,7 +99,7 @@
   padding: 9px 13px;
   flex-shrink: 0;
 }
-.sheet h3 {
+.rowTitle h3 {
   font-family: var(--heading);
   font-size: 1.05rem;
   margin: 0;
@@ -150,40 +150,25 @@
   flex-wrap: wrap;
   padding-bottom: 0;
 }
-.form {
-  margin-top: 22px;
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.form label {
-  font-size: 0.89rem;
-  font-weight: 700;
+.head[data-auth="true"] {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.start {
   display: block;
-}
-.form input {
-  width: 100%;
-  border: 1px solid #b2c6d3;
-  padding: 11px 14px;
-  font-size: 1rem;
-  border-radius: 9px;
-  margin: 6px 0 14px;
-  font-weight: 500;
-  background: white;
-}
-.form input[inputmode="numeric"] {
-  letter-spacing: 0.25em;
-  font-size: 1.15rem;
-}
-.form button.submit {
-  width: 100%;
+  background: #006856;
   color: white;
-  background: #006e5f;
-  min-height: 46px;
-}
-.form button.submit:hover:enabled {
-  background: #004b41;
-}
-.form button:last-child:not(.submit) {
-  width: 100%;
-  margin-top: 8px;
+  text-align: center;
+  padding: 12px 16px;
+  border-radius: 9px;
+  font-weight: 700;
 }
 .sheet[aria-labelledby] .notice {
   color: #005448;
