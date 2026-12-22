@@ -6,7 +6,7 @@ InferWise helps engineers and founders check what they spend on language models.
 
 [Open InferWise](https://inferwise.vercel.app/) · [Watch the 73-second demo](https://inferwise.vercel.app/demo.mp4) · [Download the MP4](https://raw.githubusercontent.com/dhairyadesai26/LLM-Cost-Optimizer/main/public/demo.mp4)
 
-The live calculator and shared reports work without an account. AI and email are currently off. You can still review an example and copy a report link. The video shows an earlier local build with a simulated AI reply. No real messages were sent.
+The calculator, device saves and shared reports work without an account. Paid AI and public email delivery are off. The video shows an earlier local build with a simulated AI reply.
 
 See the [prices and sources](PRICING_SOURCES.md), [quality tiers by task](MODEL_TIERS.md), [AI prompt and limits](PROMPTS.md) and [how the app works](ARCHITECTURE.md).
 
@@ -43,6 +43,18 @@ Anyone with the link can see the models, usage, settings and costs. The URL cont
 
 <img src="docs/screenshots/preview.png" width="600" alt="Example link preview showing an estimated $2,153.45 in monthly savings">
 
+## Save a report
+
+Open **My reports** and choose **Save report**. Change a token count, then reopen the saved estimate to compare the original with your draft. The list holds up to 20 estimates. Reopening one uses the current price list and leaves your draft alone.
+
+**This device** stores reports in the current browser profile. Anyone who uses that profile can see them. Clearing site data removes them.
+
+**Sign in** opens a separate account list when delivery is enabled. Enter the eight digits from your email in the same browser. No password is needed. The first successful sign-in creates the account. Only reports you explicitly save to the account go into that list. Signing out leaves the local draft and device saves in place.
+
+The second screenshot shows sign-in with a local test mailbox.
+
+<img src="docs/screenshots/library.png" width="300" alt="A monthly estimate saved in this browser"> <img src="docs/screenshots/sign-in.png" width="300" alt="Requesting an email code in the sign-in test">
+
 ## Keep a copy by email
 
 Choose **Email report** after seeing the results. When email is off, you get a link to copy. The app asks for no contact details.
@@ -70,9 +82,9 @@ The manual form and public links work on their own. AI and email use Postgres fo
 
 1. Use an empty Postgres database for InferWise. Copy [the example settings](.env.example) to `.env.local` if you do not already have that file.
 2. Open the Neon project and click **Connect**. Pick the branch and database for this app. Leave **Connection pooling** on and copy the [connection string](https://neon.com/docs/connect/connect-from-any-app). Paste the full value starting with `postgresql://` after `DATABASE_URL=` in `.env.local`. Keep the SSL settings. Set `RATE_LIMIT_SECRET` to a random value of at least 32 characters. A password manager can generate one.
-3. Run `npm run db:setup` with the same database role that the server will use. This creates the counters, the function that checks them and the private report request table. If you set up the counters earlier, run this again to add the table. It keeps existing entries.
+3. Run `npm run db:setup` with the same database role that the server will use. This sets up limits, email requests, sign-in and saved reports. Run it again on an existing InferWise database to add the new tables. Existing entries stay in place.
 
-Keep both values on the server. Use the same rate limit secret for every server that shares a budget. Keep them out of Git, screenshots and browser code.
+Keep both values on the server. Use the same secret for every instance of the app. It also links verified email addresses to saved reports. Plan a migration before changing it or existing accounts will no longer match.
 
 ### Enable AI only when ready for paid requests
 
@@ -80,11 +92,13 @@ Leave `INFERWISE_AI_ENABLED=false` for free local testing. After setting up Post
 
 Each IP can make five requests per ten minutes. The server reserves $0.30 per attempt against a shared $5 limit. That allows 16 attempts per UTC day across all visitors. [See the calculation](PROMPTS.md#why-reserve-30-cents). If a limit is reached, the service is unavailable or a reply fails validation, use the manual form. The local tests use simulated replies. A live OpenAI call is still unverified.
 
-### Optional report emails
+### Optional email sign-in and report delivery
 
 Leave `INFERWISE_EMAIL_ENABLED=false` during local tests. To enable delivery, set `RESEND_API_KEY` and `RESEND_FROM` on the server. Use a plain email address on a [verified Resend domain](https://resend.com/docs/dashboard/domains/introduction). Use `SITE_URL` for the full HTTPS site address or let Vercel supply the production domain. Set `INFERWISE_EMAIL_ENABLED=true` only when you are ready to send real emails.
 
 The server allows three report requests per IP in ten minutes. It saves each request before asking Resend to email the link. If Resend accepts a message, the app says it is queued. Inbox delivery still depends on the mail service.
+
+Sign-in codes and report emails share an app limit of 90 sends per UTC day. A code works once for up to ten minutes. The sign-in tests use local Postgres and a separate test mailbox. See [the account tests](TESTS.md#integrationsigninspects) for the exact command.
 
 ### Deploy to Vercel
 

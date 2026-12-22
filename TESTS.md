@@ -2,6 +2,14 @@
 
 Run `npm ci` once on Node.js 24. Run the unit tests with `npm test`. For one file, use `node --test tests/workload.test.ts` and replace the path as needed. The tests run locally without calling a provider.
 
+## tests/account.test.ts
+
+Run `node --test tests/account.test.ts`. The tests replace the mail service.
+
+1. Send a code to a single address in the email body. Keep it out of the subject and block redirects.
+2. Stop after a provider failure, an invalid reply or a timeout. Never retry automatically.
+3. Keep delivery off when a switch is off, settings are invalid or the sender is a personal mailbox.
+
 ## tests/workload.test.ts
 
 1. Mix different models and tasks in the same report. Keep both 0% and 100% batch shares.
@@ -100,11 +108,18 @@ The browser tests catch some accessibility issues. The deployed site also needs 
 
 CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md). To run the same browser locally, set `CHROME_CHANNEL=chrome` if Chrome is installed. You can then skip the Chromium download.
 
+## e2e/library.spec.ts
+
+Run `npm run build` and `npm run test:browser`.
+
+1. Save an estimate, reload, edit the draft and open the original. Check accessibility and width, remove the saved copy and verify the draft stayed unchanged.
+2. Disable email. Check that sign-in asks for no personal details and that this browser can still save a report.
+
 ## e2e/availability.spec.ts
 
 Use the same browser command. Each check runs at both screen sizes.
 
-1. Check that each service returns only its on or off setting and that browsers cannot cache the answer.
+1. With services off, check that each returns only its off setting. Check the no-cache, referrer and frame policies.
 2. Simulate a failed check and an invalid response. Keep the text and email fields hidden. Reopen the panel to check again.
 
 ## e2e/intake.spec.ts
@@ -143,6 +158,23 @@ Use the same browser command as above. These checks run at both screen sizes.
 Run `node scripts/check-deployment.ts https://your-public-domain` with the final public address. For a local check, start the app and use `node scripts/check-deployment.ts http://localhost:3000`.
 
 The script sends no cookies or credentials. It checks the home page, opens a sample report as a preview bot and compares the savings with the local calculation. It checks the Open Graph and X tags, downloads the preview and verifies that it is a complete 1,200 × 630 PNG. Broken report and preview links must return 404. A sign-in page, redirect or wrong preview domain fails the check.
+
+## integration/accounts.test.ts
+
+Run `npm run test:db` with the local test database described below. These checks use separate tables in a temporary schema.
+
+1. Try the same code twice at the same time. Only one session may start.
+2. Reject codes from another browser, codes past ten minutes and codes after five mistakes. Cancel a code after a failed send.
+3. Check the delay between emails, the replacement of earlier codes and the shared daily mail limit.
+4. Test the separate limits for an address and an IP.
+5. Isolate reports between accounts and reject expired, replaced or revoked sessions.
+6. Try more than 20 simultaneous saves, remove one and delete the account. Check that its other session also ends.
+
+## integration/signin.spec.ts
+
+Build first. Set the same local `TEST_DATABASE_URL` and run `npm run test:browser -- --config=playwright.account.config.ts`. The test starts a separate Next.js process on port 3178. Only that process loads the [offline mailbox](integration/test-mail.mjs). The mailbox sends a generated code over a local process pipe. No real message leaves the test.
+
+1. On desktop and mobile, check origin and login requirements, accessibility, a wrong code and a second browser. Sign in, save, reload, sign out and try the revoked session. Confirm contact details and credentials stay out of browser storage and readable cookies.
 
 ## integration/limits.test.ts
 

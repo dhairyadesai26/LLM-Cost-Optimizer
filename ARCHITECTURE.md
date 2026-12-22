@@ -59,6 +59,16 @@ The server validates the link and runs the same cost function as the browser. It
 
 This approach keeps links working without a report database. It has two limits. A person cannot revoke an individual link, and updated rates can change an estimate. To support fixed quotes, I would store a dated price snapshot with each report and use an expiring link.
 
+## Optional sign-in and saved reports
+
+Open **My reports** to save the current inputs on this device or to an account. A device save uses local storage. Account saves use Postgres. A browser never uploads its local list automatically. Both lists hold at most 20 estimates. The app checks the saved inputs and calculates the totals again when someone opens a report.
+
+1. The browser sends an address to `POST /api/account`. The server checks the site origin and the request body. It limits requests to eight per IP and three per address in ten minutes. Each address must wait at least a minute between codes.
+2. The server generates eight random digits and a separate browser token. It saves a keyed hash of the code and a hash of the token. Resend gets the email address and code. The browser gets a short-lived HTTP-only cookie. The account ID comes from a keyed hash of the email address.
+3. A code expires after ten minutes or five wrong guesses. A new code replaces the old one. A single database statement checks the code and issues the session. Even if two correct answers arrive together, just one succeeds.
+4. The production session cookie uses Secure, HttpOnly and SameSite Strict. Sessions expire after 12 hours. Each read and write checks the session against Postgres. The browser cannot choose an account ID. Signing out revokes that session. Deleting the account removes its library and all its sessions. Separate email requests and existing shared URLs remain.
+5. Both sign-in and report mail reserve a slot before sending. A shared limit of 90 per UTC day includes delivery errors and timeouts. This counter covers mail from this application only. If the database cannot confirm a reservation, the app stops before sending.
+
 ## Requesting an email
 
 The email form appears only on the original results screen. The visitor can ask for just the report. A separate choice lets them ask for a call above $1,000 in monthly savings or sign up for price alerts below $50. The app records that choice. It does not schedule a call or send price updates automatically.
@@ -73,7 +83,7 @@ The server waits up to 5.5 seconds for Resend. It sends the same [idempotency ke
 
 - **Next.js and React** let the form respond to edits immediately. The server can also send a complete public page to a link preview bot. The browser loads the detailed report and sharing controls when a visitor opens the report.
 - **TypeScript and Zod** let the browser and server share a calculation. TypeScript catches mistakes in the code. Zod checks actual input, including saved drafts and links that someone may have changed.
-- **Vercel** serves the page and server routes together. The database rules run against PostgreSQL 16 in GitHub Actions. Neon can enforce the shared budget in one operation. Resend can deliver the link while the mail key stays on the server. The live site has no Neon connection yet. AI and email remain off.
+- **Vercel** serves the page and server routes together. Neon stores private reports and enforces shared limits. The same database rules run against PostgreSQL 16 in GitHub Actions. Resend handles delivery while the mail key stays on the server.
 
 ## How the database limits work
 
