@@ -4,10 +4,10 @@ Run `npm ci` once on Node.js 24. Run the unit tests with `npm test`. For one fil
 
 ## tests/account.test.ts
 
-Run `node --test tests/account.test.ts`. The tests replace the mail service.
+Run `node --test tests/account.test.ts`.
 
-1. Send a code to a single address in the email body. Keep it out of the subject and block redirects.
-2. Stop after a provider failure, an invalid reply or a timeout. Never retry automatically.
+1. Check the JWT signature, expiry and session ID. Reject tokens signed with a different key.
+2. Check email and password rules and reject extra fields.
 3. Keep delivery off when a switch is off, settings are invalid or the sender is a personal mailbox.
 
 ## tests/workload.test.ts
@@ -95,6 +95,11 @@ Run `node --test tests/lead-api.test.ts`. These tests use simulated storage and 
 5. A refusal, invalid response or timeout must leave delivery unconfirmed.
 6. A failed timestamp update after acceptance must not ask the visitor to resend.
 
+## e2e/landing.spec.ts
+
+1. Check layout and accessibility, play the demo, open a question and switch the example. Check that the report shows the selected savings.
+2. Open the calculator as a guest.
+
 ## e2e/calculator.spec.ts
 
 Run `npx playwright install chromium --only-shell` once. Then run `npm run build` and `npm run test:browser`. Playwright starts the production app on port 3030. Each test runs at desktop and phone widths.
@@ -113,7 +118,7 @@ CI uses Chrome from the [GitHub runner image](https://github.com/actions/runner-
 Run `npm run build` and `npm run test:browser`.
 
 1. Save an estimate, reload, edit the draft and open the original. Check accessibility and width, remove the saved copy and verify the draft stayed unchanged.
-2. Disable email. Check that sign-in asks for no personal details and that this browser can still save a report.
+2. Disable accounts. Check that sign-in asks for no personal details and that this browser can still save a report.
 
 ## e2e/availability.spec.ts
 
@@ -157,24 +162,24 @@ Use the same browser command as above. These checks run at both screen sizes.
 
 Run `node scripts/check-deployment.ts https://your-public-domain` with the final public address. For a local check, start the app and use `node scripts/check-deployment.ts http://localhost:3000`.
 
-The script sends no cookies or credentials. It checks the home page, opens a sample report as a preview bot and compares the savings with the local calculation. It checks the Open Graph and X tags, downloads the preview and verifies that it is a complete 1,200 × 630 PNG. Broken report and preview links must return 404. A sign-in page, redirect or wrong preview domain fails the check.
+The script sends no cookies or credentials. It checks the home page and calculator, opens a sample report as a preview bot and compares the savings with the local calculation. It checks the Open Graph and X tags, downloads the preview and verifies that it is a complete 1,200 × 630 PNG. Broken report and preview links must return 404. A sign-in page, redirect or wrong preview domain fails the check.
 
 ## integration/accounts.test.ts
 
 Run `npm run test:db` with the local test database described below. These checks use separate tables in a temporary schema.
 
-1. Try the same code twice at the same time. Only one session may start.
-2. Reject codes from another browser, codes past ten minutes and codes after five mistakes. Cancel a code after a failed send.
-3. Check the delay between emails, the replacement of earlier codes and the shared daily mail limit.
+1. Submit two sign-ups at once. Only one account should exist. Check that it stores a salted hash.
+2. Require the correct password. Keep any older email code accounts separate.
+3. Stop report emails at the daily limit.
 4. Test the separate limits for an address and an IP.
 5. Isolate reports between accounts and reject expired, replaced or revoked sessions.
 6. Try more than 20 simultaneous saves, remove one and delete the account. Check that its other session also ends.
 
 ## integration/signin.spec.ts
 
-Build first. Set the same local `TEST_DATABASE_URL` and run `npm run test:browser -- --config=playwright.account.config.ts`. The test starts a separate Next.js process on port 3178. Only that process loads the [offline mailbox](integration/test-mail.mjs). The mailbox sends a generated code over a local process pipe. No real message leaves the test.
+Build first. Set the same local `TEST_DATABASE_URL` and run `npm run test:browser -- --config=playwright.account.config.ts`. The test starts a separate Next.js process on port 3178. The test uses a fresh database schema, a temporary password and a separate JWT signing key. Email stays off.
 
-1. On desktop and mobile, check origin and login requirements, accessibility, a wrong code and a second browser. Sign in, save, reload, sign out and try the revoked session. Confirm contact details and credentials stay out of browser storage and readable cookies.
+1. On desktop and mobile, check the site origin, accessibility, password confirmation and wrong passwords. Create an account, save a report, reload, sign out and check the old JWT no longer works. Log in again, recover the report and delete the account. Check that credentials stay out of browser storage and readable cookies.
 
 ## integration/limits.test.ts
 

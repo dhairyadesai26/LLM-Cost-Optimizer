@@ -29,6 +29,10 @@ flowchart TD
     O -->|Saved request ID| P[Resend emails the link]
 ```
 
+## The homepage
+
+The homepage and [calculator](https://inferwise.vercel.app/calculator) use the same example workloads and price list. Next.js calculates three sample bills at build time. The visitor can switch between them without a network request. Opening a sample report creates a normal share link. This leaves the visitor's own draft alone.
+
 ## Before asking for details
 
 Opening the description panel or email dialog checks the matching route with a GET request. The server only reports whether the service is configured. It makes no database or provider call. The browser waits up to three seconds and checks again the next time the panel opens.
@@ -63,11 +67,11 @@ This approach keeps links working without a report database. It has two limits. 
 
 Open **My reports** to save the current inputs on this device or to an account. A device save uses local storage. Account saves use Postgres. A browser never uploads its local list automatically. Both lists hold at most 20 estimates. The app checks the saved inputs and calculates the totals again when someone opens a report.
 
-1. The browser sends an address to `POST /api/account`. The server checks the site origin and the request body. It limits requests to eight per IP and three per address in ten minutes. Each address must wait at least a minute between codes.
-2. The server generates eight random digits and a separate browser token. It saves a keyed hash of the code and a hash of the token. Resend gets the email address and code. The browser gets a short-lived HTTP-only cookie. The account ID comes from a keyed hash of the email address.
-3. A code expires after ten minutes or five wrong guesses. A new code replaces the old one. A single database statement checks the code and issues the session. Even if two correct answers arrive together, just one succeeds.
-4. The production session cookie uses Secure, HttpOnly and SameSite Strict. Sessions expire after 12 hours. Each read and write checks the session against Postgres. The browser cannot choose an account ID. Signing out revokes that session. Deleting the account removes its library and all its sessions. Separate email requests and existing shared URLs remain.
-5. Both sign-in and report mail reserve a slot before sending. A shared limit of 90 per UTC day includes delivery errors and timeouts. This counter covers mail from this application only. If the database cannot confirm a reservation, the app stops before sending.
+1. The browser sends an email and password to `POST /api/account` over HTTPS. The server checks the site origin and input. It allows up to 20 attempts per IP and eight per email in ten minutes. Sign-up and login share these limits.
+2. The server uses a private key and the lowercase email to calculate an account ID with HMAC. The account table stores this ID. The address is unverified. Password accounts use separate IDs from the earlier email code feature, so entering an address cannot claim an old library.
+3. At sign-up the server generates a random salt and stores it with a scrypt password hash. At login it repeats the calculation with the saved salt and compares the result. The password itself stays out of Postgres.
+4. After a successful login the server creates a random session ID. Postgres stores its hash. The browser gets a signed JSON Web Token (JWT) with that random ID and a 12-hour expiry. The production cookie uses Secure, HttpOnly and SameSite Strict. The token contains no email, password or reports.
+5. For every private request the server checks the token signature, issuer, audience, expiry and the matching database session. The database gives us immediate sign-out. A copied token stops working when that session is removed. Deleting the account ends all its sessions. Public links, local drafts and separate report email requests remain.
 
 ## Requesting an email
 
