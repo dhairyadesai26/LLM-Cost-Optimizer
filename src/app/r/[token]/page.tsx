@@ -49,7 +49,7 @@ export default async function SharedReport({ params }: Props) {
             <span aria-hidden="true" />
             InferWise
           </a>
-          <a className="add" href="/">
+          <a className="add" href="/calculator">
             Try your own workload <ArrowRight size={16} aria-hidden="true" />
           </a>
         </div>

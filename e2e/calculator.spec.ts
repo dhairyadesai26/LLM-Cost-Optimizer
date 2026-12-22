@@ -2,7 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 test("start without sample traffic, fill one workload and check the bill", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "Clear example data" }).click({ timeout: 4000 });
   const requests = page.getByLabel("Requests per month");
   await expect(requests).toHaveValue("");
@@ -30,7 +30,7 @@ async function checkPage(page: Page, screen: string) {
 }
 
 test("review two example workloads and return from the detailed report", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await expect(page.getByRole("heading", { name: "Estimate your LLM savings" })).toBeVisible();
   await expect(page.getByText("$2,153.45", { exact: true })).toBeVisible();
   await checkPage(page, "calculator");
@@ -45,7 +45,7 @@ test("review two example workloads and return from the detailed report", async (
 });
 
 test("invalid drafts block reports and saved edits survive reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   const requests = page.getByLabel("Requests per month");
   await requests.fill("");
   await expect(page.getByRole("button", { name: "View full report" })).toBeDisabled();
@@ -62,7 +62,7 @@ test("invalid drafts block reports and saved edits survive reload", async ({ pag
 });
 
 test("an efficient workload shows zero savings and a visible level ribbon", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "Clear example data" }).click();
   await page.getByRole("combobox", { name: "Provider", exact: true }).selectOption("Mistral");
   await page.getByRole("combobox", { name: "Current model" }).selectOption("ministral-3b-2512");

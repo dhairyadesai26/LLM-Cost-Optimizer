@@ -22,7 +22,7 @@ test("a failed or malformed check keeps personal fields hidden and can be retrie
     return tries === 1 ? route.abort() : route.fulfill({ json: { enabled: true } });
   });
   await page.route("**/api/leads", (route) => route.fulfill({ json: { enabled: "false" } }));
-  await page.goto("/");
+  await page.goto("/calculator");
   const toggle = page.getByText("Describe your workload", { exact: true });
   await toggle.click();
   await expect(page.getByText(/couldn’t check AI/)).toBeVisible();

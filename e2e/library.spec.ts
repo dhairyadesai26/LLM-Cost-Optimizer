@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("a device save survives reload, stays separate from edits and can be removed", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   const open = page.getByRole("button", { name: "My reports" });
   await open.click();
   const modal = page.getByRole("dialog");
@@ -33,10 +33,10 @@ test("a device save survives reload, stays separate from edits and can be remove
 });
 
 test("disabled sign-in requests no email and keeps device saves available", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "My reports" }).click();
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText(/Email sign-in is unavailable/)).toBeVisible();
+  await expect(page.getByText(/Sign-in is unavailable/)).toBeVisible();
   await expect(page.locator('input[type="email"]')).toHaveCount(0);
   await page.getByRole("button", { name: "This device" }).click();
   await expect(page.getByRole("button", { name: "Save report", exact: true })).toBeEnabled();

@@ -9,6 +9,8 @@ export default defineConfig({
   },
   webServer: {
     env: {
+      DATABASE_URL: "",
+      JWT_SECRET: "",
       SITE_URL: "http://127.0.0.1:3030",
       INFERWISE_AI_ENABLED: "false",
       INFERWISE_EMAIL_ENABLED: "false",

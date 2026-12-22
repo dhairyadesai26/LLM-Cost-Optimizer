@@ -53,6 +53,9 @@ async function check() {
     "Expected the InferWise home page.",
   );
 
+  assert(home.includes('href="/calculator"'), "Missing calculator link.");
+  const calculator = await (await get("/calculator")).text();
+  assert(calculator.includes("Estimate your LLM savings"), "Expected the calculator.");
   const report = estimate(sample, catalog);
   const savings = report.monthlySavings.toLocaleString("en-US", {
     style: "currency",

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { encodeReport } from "../src/domain/share";
 
 test("the full report still opens if the browser cannot generate a link", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.evaluate(() => {
     Object.defineProperty(window.crypto, "getRandomValues", {
       value: () => {
@@ -24,7 +24,7 @@ test("a new visitor can open a shared report without inheriting the editor's dra
   browser,
   baseURL,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "View full report" }).click();
   await page.getByRole("button", { name: "Share report" }).click({ timeout: 4000 });
   const dialog = page.getByRole("dialog");

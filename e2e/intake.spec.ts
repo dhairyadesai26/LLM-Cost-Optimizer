@@ -28,7 +28,7 @@ test("with AI off the offline sample opens an editable review without a POST", a
   page.on("request", (req) => {
     if (new URL(req.url()).pathname === "/api/intake") methods.push(req.method());
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByLabel("Requests per month").fill("5555");
   expect(methods).toEqual([]);
   await page.getByText("Describe your workload", { exact: true }).click();
@@ -59,7 +59,7 @@ async function open(page: Page) {
       ? route.fulfill({ json: { enabled: true } })
       : route.fallback(),
   );
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByText("Describe your workload", { exact: true }).click({ timeout: 5000 });
   const input = page.getByRole("textbox", { name: "Workload description" });
   await expect(input).toHaveAttribute("maxlength", "1500");

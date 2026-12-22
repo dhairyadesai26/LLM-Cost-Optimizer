@@ -17,7 +17,7 @@ test("with email off a call request offers only the public link and collects no 
   page.on("request", (req) => {
     if (new URL(req.url()).pathname === "/api/leads") methods.push(req.method());
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "View full report" }).click();
   const call = page.getByRole("button", { name: "Request a call", exact: true });
   await expect(call).toBeVisible();
@@ -59,7 +59,7 @@ test("the report can be emailed without sharing contact details or requesting a 
     body = route.request().postDataJSON();
     await route.fulfill({ json: { status: "accepted" } });
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   await expect(page.locator('input[type="email"]')).toHaveCount(0);
   const modal = await openReport(page);
   await expect(modal.getByRole("checkbox", { name: /call/i })).not.toBeChecked();
@@ -92,7 +92,7 @@ test("large savings offer an optional call and work details in an accessible dia
     body = route.request().postDataJSON();
     await route.fulfill({ json: { status: "accepted" } });
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   const modal = await openReport(page, "Request a call");
   const consent = modal.getByRole("checkbox", { name: /call/i });
   await expect(consent).toBeChecked();
@@ -140,7 +140,7 @@ test("small savings offer a price alert and no sales call", async ({ page }) => 
     body = route.request().postDataJSON();
     await route.fulfill({ json: { status: "accepted" } });
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "Remove workload 1" }).click();
   await page.getByLabel("Requests per month").fill("1000");
   const modal = await openReport(page);
@@ -172,7 +172,7 @@ test("mid-range savings allow only a report, with a copyable link after any emai
     if (!entry) throw new Error("Unexpected retry");
     await route.fulfill({ status: entry[0], json: { error: entry[1] } });
   });
-  await page.goto("/");
+  await page.goto("/calculator");
   await page.getByRole("button", { name: "Remove workload 1" }).click();
   const modal = await openReport(page);
   await expect(modal.getByRole("checkbox")).toHaveCount(0);

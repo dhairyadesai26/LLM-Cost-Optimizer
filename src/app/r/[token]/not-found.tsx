@@ -8,7 +8,7 @@ export default function MissingReport() {
             The link may be incomplete. Ask the sender for the full link or start a new estimate.
           </p>
         </div>
-        <a className="add" href="/">
+        <a className="add" href="/calculator">
           Open calculator
         </a>
       </div>
